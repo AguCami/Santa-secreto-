@@ -1,0 +1,328 @@
+/* Santa Secreto — app 100% estática. El estado del organizador vive en localStorage;
+   cada participante recibe un link con su resultado codificado en el hash (#s=...). */
+(() => {
+  "use strict";
+
+  const STORE = "santa-secreto:v1";
+  const $ = (s) => document.querySelector(s);
+  const el = (tag, props = {}, ...kids) => {
+    const n = Object.assign(document.createElement(tag), props);
+    n.append(...kids);
+    return n;
+  };
+
+  let state = load() || { event: "", budget: "", date: "", msg: "", people: [], exclusions: [], pairs: null, sent: {} };
+
+  /* ---------------- Persistencia ---------------- */
+  function load() {
+    try { return JSON.parse(localStorage.getItem(STORE)); } catch { return null; }
+  }
+  function save() { localStorage.setItem(STORE, JSON.stringify(state)); }
+
+  /* ---------------- Codificación de links ---------------- */
+  const KEY = "jo-jo-jo";
+  function encode(obj) {
+    const bytes = new TextEncoder().encode(JSON.stringify(obj));
+    const x = bytes.map((b, i) => b ^ KEY.charCodeAt(i % KEY.length));
+    let bin = "";
+    x.forEach((b) => (bin += String.fromCharCode(b)));
+    return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+  function decode(str) {
+    const bin = atob(str.replace(/-/g, "+").replace(/_/g, "/"));
+    const bytes = Uint8Array.from(bin, (c, i) => c.charCodeAt(0) ^ KEY.charCodeAt(i % KEY.length));
+    return JSON.parse(new TextDecoder().decode(bytes));
+  }
+
+  /* ---------------- Sorteo ---------------- */
+  const uid = () => Math.random().toString(36).slice(2, 9);
+  function shuffle(a) {
+    const r = new Uint32Array(a.length);
+    crypto.getRandomValues(r);
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = r[i] % (i + 1);
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+  /** Devuelve {giverId: receiverId} o null si es imposible con las exclusiones. */
+  function draw(people, exclusions) {
+    const ids = people.map((p) => p.id);
+    const banned = new Set();
+    exclusions.forEach(([a, b]) => { banned.add(a + ">" + b); banned.add(b + ">" + a); });
+    const ok = (g, r) => g !== r && !banned.has(g + ">" + r);
+
+    // Varios intentos con backtracking sobre un orden aleatorio.
+    for (let attempt = 0; attempt < 50; attempt++) {
+      const givers = shuffle([...ids]);
+      const used = new Set();
+      const res = {};
+      let steps = 0;
+      const solve = (i) => {
+        if (++steps > 20000) return false;
+        if (i === givers.length) return true;
+        const g = givers[i];
+        for (const r of shuffle([...ids])) {
+          if (used.has(r) || !ok(g, r)) continue;
+          used.add(r); res[g] = r;
+          if (solve(i + 1)) return true;
+          used.delete(r); delete res[g];
+        }
+        return false;
+      };
+      if (solve(0)) return res;
+    }
+    return null;
+  }
+
+  /* ---------------- Navegación ---------------- */
+  function show(view) {
+    document.querySelectorAll(".view").forEach((v) => v.classList.add("hidden"));
+    $("#view-" + view).classList.remove("hidden");
+    window.scrollTo({ top: 0 });
+    if (view === "setup") renderSetup();
+    if (view === "results") renderResults();
+    if (view === "home") $("#btn-resume").classList.toggle("hidden", !state.pairs);
+  }
+  document.addEventListener("click", (e) => {
+    const go = e.target.closest("[data-go]");
+    if (go) show(go.dataset.go);
+  });
+
+  /* ---------------- Configuración ---------------- */
+  const nameOf = (id) => (state.people.find((p) => p.id === id) || {}).name || "?";
+
+  function renderSetup() {
+    $("#f-event").value = state.event;
+    $("#f-budget").value = state.budget;
+    $("#f-date").value = state.date;
+    $("#f-msg").value = state.msg;
+    renderPeople();
+  }
+
+  function renderPeople() {
+    const ul = $("#people");
+    ul.replaceChildren(
+      ...state.people.map((p) => {
+        const wish = el("input", { type: "text", maxLength: 120, placeholder: "Ideas de regalo / talle / gustos (opcional)", value: p.wish || "" });
+        wish.setAttribute("aria-label", "Ideas de regalo para " + p.name);
+        wish.addEventListener("input", () => { p.wish = wish.value; invalidate(); });
+        const del = el("button", { type: "button", className: "icon-btn", textContent: "✕", title: "Quitar" });
+        del.setAttribute("aria-label", "Quitar a " + p.name);
+        del.addEventListener("click", () => {
+          state.people = state.people.filter((x) => x.id !== p.id);
+          state.exclusions = state.exclusions.filter(([a, b]) => a !== p.id && b !== p.id);
+          invalidate(); renderPeople();
+        });
+        return el("li", {}, el("span", { className: "name", textContent: p.name }), del, wish);
+      })
+    );
+    $("#count").textContent = state.people.length;
+
+    const opts = () => state.people.map((p) => el("option", { value: p.id, textContent: p.name }));
+    $("#f-ex-a").replaceChildren(...opts());
+    $("#f-ex-b").replaceChildren(...opts());
+    if (state.people[1]) $("#f-ex-b").value = state.people[1].id;
+
+    $("#exclusions").replaceChildren(
+      ...state.exclusions.map((pair, i) => {
+        const del = el("button", { type: "button", className: "icon-btn", textContent: "✕" });
+        del.setAttribute("aria-label", "Quitar exclusión");
+        del.addEventListener("click", () => { state.exclusions.splice(i, 1); invalidate(); renderPeople(); });
+        return el("li", {}, `${nameOf(pair[0])} ✗ ${nameOf(pair[1])}`, del);
+      })
+    );
+  }
+
+  function invalidate() { state.pairs = null; state.sent = {}; save(); }
+
+  function addNames() {
+    const input = $("#f-name");
+    const names = input.value.split(/[,\n;]/).map((s) => s.trim()).filter(Boolean);
+    const err = $("#setup-error");
+    err.textContent = "";
+    for (const n of names) {
+      if (state.people.some((p) => p.name.toLowerCase() === n.toLowerCase())) {
+        err.textContent = `“${n}” ya está en la lista.`;
+        continue;
+      }
+      state.people.push({ id: uid(), name: n.slice(0, 30), wish: "" });
+    }
+    input.value = "";
+    input.focus();
+    invalidate(); renderPeople();
+  }
+  $("#btn-add").addEventListener("click", addNames);
+  $("#f-name").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); addNames(); } });
+
+  $("#btn-ex").addEventListener("click", () => {
+    const a = $("#f-ex-a").value, b = $("#f-ex-b").value;
+    const err = $("#setup-error");
+    if (!a || !b || a === b) { err.textContent = "Elegí dos personas distintas."; return; }
+    if (state.exclusions.some(([x, y]) => (x === a && y === b) || (x === b && y === a))) return;
+    err.textContent = "";
+    state.exclusions.push([a, b]);
+    invalidate(); renderPeople();
+  });
+
+  ["event", "budget", "date", "msg"].forEach((k) =>
+    $("#f-" + k).addEventListener("input", (e) => { state[k] = e.target.value; save(); })
+  );
+
+  $("#setup-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const err = $("#setup-error");
+    if ($("#f-name").value.trim()) addNames();
+    if (!state.event.trim()) { err.textContent = "Ponele un nombre al sorteo."; $("#f-event").focus(); return; }
+    if (state.people.length < 3) { err.textContent = "Necesitás al menos 3 participantes."; return; }
+    const pairs = draw(state.people, state.exclusions);
+    if (!pairs) { err.textContent = "Con esas exclusiones no hay combinación posible. Quitá alguna e intentá de nuevo."; return; }
+    err.textContent = "";
+    state.pairs = pairs;
+    state.sent = {};
+    save();
+    show("results");
+    confetti();
+  });
+
+  /* ---------------- Resultados ---------------- */
+  function linkFor(giverId) {
+    const r = state.people.find((p) => p.id === state.pairs[giverId]);
+    const payload = { e: state.event, g: nameOf(giverId), r: r.name, w: r.wish || "", b: state.budget, d: state.date, m: state.msg };
+    return location.origin + location.pathname + "#s=" + encode(payload);
+  }
+
+  function renderResults() {
+    if (!state.pairs) { show("setup"); return; }
+    $("#r-title").textContent = state.event || "¡Sorteo listo!";
+    $("#all-results").classList.add("hidden");
+    $("#btn-reveal-all").textContent = "Ver todos los resultados";
+
+    $("#links").replaceChildren(
+      ...state.people.map((p) => {
+        const url = linkFor(p.id);
+        const markSent = () => { state.sent[p.id] = true; save(); li.classList.add("sent"); };
+        const copy = el("button", { className: "btn btn-ghost", textContent: "Copiar link" });
+        copy.style.color = "var(--ink)";
+        copy.style.borderColor = "#d9ccb4";
+        copy.addEventListener("click", async () => {
+          try { await navigator.clipboard.writeText(url); toast("Link de " + p.name + " copiado"); }
+          catch { prompt("Copiá este link:", url); }
+          markSent();
+        });
+        const text = `🎅 ¡Hola ${p.name}! Ya se hizo el sorteo de "${state.event}". Abrí tu link secreto para ver a quién le regalás: ${url}`;
+        const wa = el("a", { className: "btn btn-wa", textContent: "WhatsApp", href: "https://wa.me/?text=" + encodeURIComponent(text), target: "_blank", rel: "noopener" });
+        wa.addEventListener("click", markSent);
+        const acts = el("div", { className: "acts" }, copy, wa);
+        if (navigator.share) {
+          const sh = el("button", { className: "btn btn-secondary", textContent: "Compartir" });
+          sh.addEventListener("click", () => navigator.share({ title: "Santa Secreto", text, url }).then(markSent).catch(() => {}));
+          acts.append(sh);
+        }
+        const li = el("li", { className: "card" + (state.sent[p.id] ? " sent" : "") },
+          el("div", { className: "who", textContent: p.name }, el("small", { textContent: "Link personal y secreto" })),
+          acts);
+        return li;
+      })
+    );
+  }
+
+  $("#btn-reveal-all").addEventListener("click", () => {
+    const box = $("#all-results");
+    if (box.classList.contains("hidden")) {
+      if (!confirm("¿Seguro? Vas a ver quién le regala a quién y se arruina tu sorpresa 🙈")) return;
+      box.replaceChildren(...state.people.map((p) => el("li", { textContent: `${p.name} → ${nameOf(state.pairs[p.id])}` })));
+      box.classList.remove("hidden");
+      $("#btn-reveal-all").textContent = "Ocultar resultados";
+    } else {
+      box.classList.add("hidden");
+      $("#btn-reveal-all").textContent = "Ver todos los resultados";
+    }
+  });
+
+  $("#btn-redraw").addEventListener("click", () => {
+    if (Object.keys(state.sent).length && !confirm("Ya enviaste algunos links. Si volvés a sortear, esos links dejarán de ser válidos. ¿Continuar?")) return;
+    const pairs = draw(state.people, state.exclusions);
+    if (!pairs) return toast("No se pudo sortear");
+    state.pairs = pairs; state.sent = {}; save();
+    renderResults(); confetti();
+    toast("¡Nuevo sorteo hecho!");
+  });
+
+  /* ---------------- Revelación ---------------- */
+  function fmtDate(iso) {
+    if (!iso) return "";
+    const [y, m, d] = iso.split("-").map(Number);
+    return new Date(y, m - 1, d).toLocaleDateString("es", { weekday: "long", day: "numeric", month: "long" });
+  }
+
+  function startReveal(token) {
+    let data;
+    try { data = decode(token); } catch { show("home"); toast("Ese link no es válido"); return; }
+    show("reveal");
+    document.title = "Santa Secreto · " + data.g;
+    $("#v-event").textContent = data.e;
+    $("#v-giver").textContent = data.g;
+    $("#v-receiver").textContent = data.r;
+    $("#v-budget").textContent = data.b;
+    $("#v-budget-wrap").classList.toggle("hidden", !data.b);
+    $("#v-date").textContent = fmtDate(data.d);
+    $("#v-date-wrap").classList.toggle("hidden", !data.d);
+    $("#v-wish").textContent = data.w || "";
+    $("#v-wish-wrap").classList.toggle("hidden", !data.w);
+    $("#v-msg").textContent = data.m || "";
+
+    const gift = $("#gift");
+    gift.addEventListener("click", () => {
+      gift.classList.add("open");
+      $("#v-instr").classList.add("hidden");
+      setTimeout(() => {
+        gift.classList.add("hidden");
+        $("#v-result").classList.remove("hidden");
+        confetti();
+      }, 450);
+    }, { once: true });
+  }
+
+  /* ---------------- Toast & confetti ---------------- */
+  let toastTimer;
+  function toast(msg) {
+    const t = $("#toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove("show"), 2200);
+  }
+
+  function confetti() {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const c = $("#confetti"), ctx = c.getContext("2d");
+    const dpr = devicePixelRatio || 1;
+    c.width = innerWidth * dpr; c.height = innerHeight * dpr;
+    ctx.scale(dpr, dpr);
+    const colors = ["#b3263a", "#2f6b4f", "#e6b450", "#fbf4e6"];
+    const parts = Array.from({ length: 140 }, () => ({
+      x: innerWidth / 2 + (Math.random() - .5) * 120, y: innerHeight * .45,
+      vx: (Math.random() - .5) * 14, vy: -Math.random() * 14 - 4,
+      s: 5 + Math.random() * 6, r: Math.random() * 6, vr: (Math.random() - .5) * .3,
+      c: colors[(Math.random() * colors.length) | 0],
+    }));
+    let frame = 0;
+    (function tick() {
+      ctx.clearRect(0, 0, innerWidth, innerHeight);
+      parts.forEach((p) => {
+        p.vy += .35; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.r += p.vr;
+        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r);
+        ctx.fillStyle = p.c; ctx.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2);
+        ctx.restore();
+      });
+      if (++frame < 160) requestAnimationFrame(tick);
+      else ctx.clearRect(0, 0, innerWidth, innerHeight);
+    })();
+  }
+
+  /* ---------------- Arranque ---------------- */
+  const m = location.hash.match(/^#s=([\w-]+)/);
+  if (m) startReveal(m[1]);
+  else show("home");
+})();

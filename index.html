@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Santa Secreto · Sorteo de regalos en familia</title>
+  <meta name="description" content="Organizá tu Santa Secreto con familia y amigos: sorteo, exclusiones y un link secreto para cada participante." />
+  <meta name="theme-color" content="#14213d" />
+  <link rel="icon" href="https://d8j0ntlcm91z4.cloudfront.net/user_3HBPMQX539vO3FhGB3KdMYcXlnX/hf_20261204_162041_bdac045f-5164-414e-bc50-8b437446ebc5.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="snow" aria-hidden="true"></div>
+
+  <!-- ===== INICIO ===== -->
+  <section id="view-home" class="view">
+    <header class="hero">
+      <div class="hero-text">
+        <p class="eyebrow">Navidad en familia</p>
+        <h1>Santa&nbsp;Secreto</h1>
+        <p class="lead">Armá el sorteo en un minuto. Cada persona recibe su propio link y descubre a quién le regala… sin que nadie más lo sepa. Ni siquiera vos.</p>
+        <div class="hero-actions">
+          <button class="btn btn-primary" data-go="setup">Crear sorteo</button>
+          <button class="btn btn-ghost hidden" id="btn-resume" data-go="results">Ver mi último sorteo</button>
+        </div>
+      </div>
+    </header>
+
+    <ol class="steps">
+      <li class="card step">
+        <img src="https://d8j0ntlcm91z4.cloudfront.net/user_3HBPMQX539vO3FhGB3KdMYcXlnX/hf_20261204_162042_71a7d92b-e1ea-4642-9043-f6a15ac7d0ac.png" alt="" loading="lazy" />
+        <h3>1 · Sumá a todos</h3>
+        <p>Escribí los nombres, el presupuesto y la fecha del intercambio.</p>
+      </li>
+      <li class="card step">
+        <img src="https://d8j0ntlcm91z4.cloudfront.net/user_3HBPMQX539vO3FhGB3KdMYcXlnX/hf_20261204_162041_bdac045f-5164-414e-bc50-8b437446ebc5.png" alt="" loading="lazy" />
+        <h3>2 · Sorteá</h3>
+        <p>Evitá parejas o hermanos que no quieran regalarse entre sí.</p>
+      </li>
+      <li class="card step">
+        <img src="https://d8j0ntlcm91z4.cloudfront.net/user_3HBPMQX539vO3FhGB3KdMYcXlnX/hf_20261204_162042_54f6a34d-daaa-4b7c-a744-8db5355b895e.png" alt="" loading="lazy" />
+        <h3>3 · Compartí los links</h3>
+        <p>Mandá a cada uno su link secreto por WhatsApp. ¡Shhh!</p>
+      </li>
+    </ol>
+    <footer class="foot">Todo queda en tu navegador. Sin cuentas, sin registros.</footer>
+  </section>
+
+  <!-- ===== CONFIGURACIÓN ===== -->
+  <section id="view-setup" class="view hidden">
+    <div class="container">
+      <button class="link-back" data-go="home">← Volver</button>
+      <h2>Nuevo sorteo</h2>
+
+      <form id="setup-form" class="card form" novalidate>
+        <fieldset>
+          <legend>El evento</legend>
+          <label>Nombre del sorteo
+            <input id="f-event" type="text" maxlength="60" placeholder="Navidad Familia García 2026" required />
+          </label>
+          <div class="row">
+            <label>Presupuesto
+              <input id="f-budget" type="text" maxlength="30" placeholder="$20.000" />
+            </label>
+            <label>Fecha del intercambio
+              <input id="f-date" type="date" />
+            </label>
+          </div>
+          <label>Mensaje para todos <span class="opt">(opcional)</span>
+            <textarea id="f-msg" rows="2" maxlength="200" placeholder="Nos vemos en lo de la abuela a las 21 h 🎄"></textarea>
+          </label>
+        </fieldset>
+
+        <fieldset>
+          <legend>Participantes <span class="pill" id="count">0</span></legend>
+          <div class="add-row">
+            <input id="f-name" type="text" maxlength="30" placeholder="Nombre" autocomplete="off" />
+            <button type="button" class="btn btn-secondary" id="btn-add">Agregar</button>
+          </div>
+          <p class="hint">Tip: podés pegar varios nombres separados por coma.</p>
+          <ul id="people" class="people"></ul>
+        </fieldset>
+
+        <fieldset>
+          <legend>Exclusiones <span class="opt">(opcional)</span></legend>
+          <p class="hint">Personas que no deberían tocarse entre sí (por ejemplo, parejas).</p>
+          <div class="add-row">
+            <select id="f-ex-a" aria-label="Persona A"></select>
+            <span class="amp">no con</span>
+            <select id="f-ex-b" aria-label="Persona B"></select>
+            <button type="button" class="btn btn-secondary" id="btn-ex">Agregar</button>
+          </div>
+          <ul id="exclusions" class="chips"></ul>
+        </fieldset>
+
+        <p id="setup-error" class="error" role="alert"></p>
+        <button type="submit" class="btn btn-primary btn-big">🎁 Sortear</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- ===== RESULTADOS (ORGANIZADOR) ===== -->
+  <section id="view-results" class="view hidden">
+    <div class="container">
+      <button class="link-back" data-go="home">← Inicio</button>
+      <div class="results-head">
+        <img src="https://d8j0ntlcm91z4.cloudfront.net/user_3HBPMQX539vO3FhGB3KdMYcXlnX/hf_20261204_162042_54f6a34d-daaa-4b7c-a744-8db5355b895e.png" alt="" class="mascot" />
+        <div>
+          <h2 id="r-title">¡Sorteo listo!</h2>
+          <p class="lead small">Mandale a cada persona <strong>su</strong> link. Los resultados están ocultos para que vos también te lleves la sorpresa.</p>
+        </div>
+      </div>
+      <ul id="links" class="links"></ul>
+      <div class="results-actions">
+        <button class="btn btn-ghost" id="btn-reveal-all">Ver todos los resultados</button>
+        <button class="btn btn-ghost" id="btn-redraw">Volver a sortear</button>
+        <button class="btn btn-ghost" data-go="setup">Editar participantes</button>
+      </div>
+      <ul id="all-results" class="chips hidden"></ul>
+    </div>
+  </section>
+
+  <!-- ===== REVELACIÓN (PARTICIPANTE) ===== -->
+  <section id="view-reveal" class="view hidden">
+    <div class="container narrow center">
+      <p class="eyebrow" id="v-event"></p>
+      <h2>Hola, <span id="v-giver"></span> 👋</h2>
+      <p class="lead small" id="v-instr">Tocá el regalo para descubrir a quién le regalás.</p>
+      <button class="gift" id="gift" aria-label="Abrir regalo">
+        <img src="https://d8j0ntlcm91z4.cloudfront.net/user_3HBPMQX539vO3FhGB3KdMYcXlnX/hf_20261204_162041_bdac045f-5164-414e-bc50-8b437446ebc5.png" alt="" />
+      </button>
+      <div id="v-result" class="card result hidden" aria-live="polite">
+        <p>Te tocó regalarle a</p>
+        <p class="receiver" id="v-receiver"></p>
+        <dl class="meta">
+          <div id="v-budget-wrap"><dt>Presupuesto</dt><dd id="v-budget"></dd></div>
+          <div id="v-date-wrap"><dt>Fecha</dt><dd id="v-date"></dd></div>
+        </dl>
+        <div id="v-wish-wrap" class="wish"><strong>💡 Ideas de regalo:</strong> <span id="v-wish"></span></div>
+        <p class="msg" id="v-msg"></p>
+        <p class="hint">🤫 ¡No se lo cuentes a nadie!</p>
+      </div>
+    </div>
+  </section>
+
+  <div id="toast" class="toast" role="status"></div>
+  <canvas id="confetti" aria-hidden="true"></canvas>
+  <script src="app.js"></script>
+</body>
+</html>
