@@ -11,6 +11,9 @@
     return n;
   };
 
+  const vibrate = (p) => { try { navigator.vibrate && navigator.vibrate(p); } catch {} };
+  let freshIds = new Set();
+
   let state = load() || { event: "", budget: "", date: "", msg: "", people: [], exclusions: [], pairs: null, sent: {} };
 
   /* ---------------- Persistencia ---------------- */
@@ -114,9 +117,10 @@
           state.exclusions = state.exclusions.filter(([a, b]) => a !== p.id && b !== p.id);
           invalidate(); renderPeople();
         });
-        return el("li", {}, el("span", { className: "name", textContent: p.name }), del, wish);
+        return el("li", { className: freshIds.has(p.id) ? "new" : "" }, el("span", { className: "name", textContent: p.name }), del, wish);
       })
     );
+    freshIds = new Set();
     $("#count").textContent = state.people.length;
 
     const opts = () => state.people.map((p) => el("option", { value: p.id, textContent: p.name }));
@@ -146,7 +150,9 @@
         err.textContent = `“${n}” ya está en la lista.`;
         continue;
       }
-      state.people.push({ id: uid(), name: n.slice(0, 30), wish: "" });
+      const id = uid();
+      freshIds.add(id);
+      state.people.push({ id, name: n.slice(0, 30), wish: "" });
     }
     input.value = "";
     input.focus();
@@ -181,6 +187,7 @@
     state.pairs = pairs;
     state.sent = {};
     save();
+    vibrate([30, 40, 30]);
     show("results");
     confetti();
   });
@@ -201,10 +208,9 @@
     $("#links").replaceChildren(
       ...state.people.map((p) => {
         const url = linkFor(p.id);
-        const markSent = () => { state.sent[p.id] = true; save(); li.classList.add("sent"); };
-        const copy = el("button", { className: "btn btn-ghost", textContent: "Copiar link" });
-        copy.style.color = "var(--ink)";
-        copy.style.borderColor = "#d9ccb4";
+        const status = el("small", { textContent: state.sent[p.id] ? "✓ Enviado" : "Sin enviar" });
+        const markSent = () => { state.sent[p.id] = true; save(); li.classList.add("sent"); status.textContent = "✓ Enviado"; };
+        const copy = el("button", { className: "btn btn-light", textContent: "Copiar link" });
         copy.addEventListener("click", async () => {
           try { await navigator.clipboard.writeText(url); toast("Link de " + p.name + " copiado"); }
           catch { prompt("Copiá este link:", url); }
@@ -213,14 +219,17 @@
         const text = `🎅 ¡Hola ${p.name}! Ya se hizo el sorteo de "${state.event}". Abrí tu link secreto para ver a quién le regalás: ${url}`;
         const wa = el("a", { className: "btn btn-wa", textContent: "WhatsApp", href: "https://wa.me/?text=" + encodeURIComponent(text), target: "_blank", rel: "noopener" });
         wa.addEventListener("click", markSent);
-        const acts = el("div", { className: "acts" }, copy, wa);
+        const acts = el("div", { className: "acts" });
+        // En el celular, la hoja de compartir nativa es la acción principal.
         if (navigator.share) {
-          const sh = el("button", { className: "btn btn-secondary", textContent: "Compartir" });
-          sh.addEventListener("click", () => navigator.share({ title: "Santa Secreto", text, url }).then(markSent).catch(() => {}));
+          const shareText = `🎅 ¡Hola ${p.name}! Ya se hizo el sorteo de "${state.event}". Abrí tu link secreto para ver a quién le regalás:`;
+          const sh = el("button", { className: "btn btn-primary btn-share", textContent: "Enviar link a " + p.name });
+          sh.addEventListener("click", () => navigator.share({ title: "Santa Secreto", text: shareText, url }).then(markSent).catch(() => {}));
           acts.append(sh);
         }
+        acts.append(wa, copy);
         const li = el("li", { className: "card" + (state.sent[p.id] ? " sent" : "") },
-          el("div", { className: "who", textContent: p.name }, el("small", { textContent: "Link personal y secreto" })),
+          el("div", { className: "who" }, el("span", { textContent: p.name }), status),
           acts);
         return li;
       })
@@ -275,6 +284,7 @@
     const gift = $("#gift");
     gift.addEventListener("click", () => {
       gift.classList.add("open");
+      vibrate([20, 60, 120]);
       $("#v-instr").classList.add("hidden");
       setTimeout(() => {
         gift.classList.add("hidden");
@@ -320,6 +330,16 @@
       else ctx.clearRect(0, 0, innerWidth, innerHeight);
     })();
   }
+
+  /* ---------------- Teclado en mobile ----------------
+     Mientras se escribe, ocultamos la barra inferior fija para que no tape el campo. */
+  const bar = document.querySelector(".bottom-bar");
+  document.addEventListener("focusin", (e) => {
+    if (e.target.matches("input, textarea")) bar.classList.add("hidden");
+  });
+  document.addEventListener("focusout", () => {
+    setTimeout(() => { if (!document.activeElement.matches("input, textarea")) bar.classList.remove("hidden"); }, 50);
+  });
 
   /* ---------------- Arranque ---------------- */
   const m = location.hash.match(/^#s=([\w-]+)/);
