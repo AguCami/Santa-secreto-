@@ -14,6 +14,12 @@ barra fija para sortear, vibración al abrir el regalo, respeta el notch y se pu
 Es 100% estática: HTML + CSS + JS, sin backend ni cuentas. El estado del organizador se guarda en `localStorage`
 y cada resultado viaja codificado en el hash del link (`#s=...`).
 
+## Intro
+
+Al abrir la app aparece una carta navideña sobre la mesa (`assets/intro.mp4`). Al tocarla, el sobre se abre,
+sale la carta y ocupa toda la pantalla; su último cuadro (`assets/carta.jpg`) es el fondo de toda la app, así que
+el Santa Secreto entero se desarrolla sobre esa carta. Se puede saltear y se muestra una vez por sesión.
+
 ## Diseño
 
 Las ilustraciones (portada, regalo, duende, gorro del sorteo y fondo) fueron generadas con **Higgsfield**

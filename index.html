@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Santa Secreto · Sorteo de regalos en familia</title>
   <meta name="description" content="Organizá tu Santa Secreto con familia y amigos: sorteo, exclusiones y un link secreto para cada participante." />
-  <meta name="theme-color" content="#14213d" />
-  <meta name="color-scheme" content="dark" />
+  <meta name="theme-color" content="#2b1d16" />
+  <meta name="color-scheme" content="light" />
   <meta name="format-detection" content="telephone=no" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -14,6 +14,8 @@
   <meta name="apple-mobile-web-app-title" content="Santa Secreto" />
   <link rel="apple-touch-icon" href="https://d8j0ntlcm91z4.cloudfront.net/user_3HBPMQX539vO3FhGB3KdMYcXlnX/hf_20261204_162041_bdac045f-5164-414e-bc50-8b437446ebc5.png" />
   <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="preload" as="image" href="assets/intro-inicio.jpg" />
+  <link rel="preload" as="image" href="assets/carta.jpg" />
   <link rel="icon" href="https://d8j0ntlcm91z4.cloudfront.net/user_3HBPMQX539vO3FhGB3KdMYcXlnX/hf_20261204_162041_bdac045f-5164-414e-bc50-8b437446ebc5.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -21,15 +23,25 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <div class="snow" aria-hidden="true"></div>
+  <!-- La carta: fondo de toda la app (último cuadro del video de intro) -->
+  <div class="paper" aria-hidden="true"><div class="paper-veil"></div></div>
 
+  <!-- ===== INTRO: la carta sobre la mesa ===== -->
+  <div id="intro" class="intro hidden">
+    <video id="intro-video" src="assets/intro.mp4" poster="assets/intro-inicio.jpg" playsinline webkit-playsinline muted preload="auto"></video>
+    <button id="intro-tap" class="intro-tap" aria-label="Abrir la carta">
+      <span class="tap-hint">✨ Tocá la carta para abrirla</span>
+    </button>
+    <button id="intro-skip" class="intro-skip hidden">Saltar ›</button>
+  </div>
+
+  <main class="app">
   <!-- ===== INICIO ===== -->
   <section id="view-home" class="view">
     <header class="hero">
+      <h1 class="sr-only">Santa Secreto</h1>
       <div class="hero-text">
-        <p class="eyebrow">Navidad en familia</p>
-        <h1>Santa Secreto</h1>
-        <p class="lead">Armá el sorteo en un minuto. Cada persona recibe su propio link y descubre a quién le regala… sin que nadie más lo sepa. Ni siquiera vos.</p>
+        <p class="lead">Cada uno recibe su link secreto y descubre a quién le regala. ¡Ni vos vas a saberlo!</p>
         <div class="hero-actions">
           <button class="btn btn-primary" data-go="setup">Crear sorteo</button>
           <button class="btn btn-ghost hidden" id="btn-resume" data-go="results">Ver mi último sorteo</button>
@@ -160,6 +172,8 @@
       </div>
     </div>
   </section>
+
+  </main>
 
   <div id="toast" class="toast" role="status"></div>
   <canvas id="confetti" aria-hidden="true"></canvas>

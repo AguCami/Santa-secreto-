@@ -80,6 +80,7 @@
 
   /* ---------------- Navegación ---------------- */
   function show(view) {
+    document.body.dataset.view = view;
     document.querySelectorAll(".view").forEach((v) => v.classList.add("hidden"));
     $("#view-" + view).classList.remove("hidden");
     window.scrollTo({ top: 0 });
@@ -341,8 +342,54 @@
     setTimeout(() => { if (!document.activeElement.matches("input, textarea")) bar.classList.remove("hidden"); }, 50);
   });
 
+  /* ---------------- Intro: la carta sobre la mesa ----------------
+     El video queda en su primer cuadro hasta que se toca la carta. Al terminar,
+     su último cuadro coincide con el fondo de la app (assets/carta.jpg), así que
+     el fundido es invisible y la app "aparece escrita" sobre la carta. */
+  function runIntro() {
+    const intro = $("#intro"), video = $("#intro-video"), tap = $("#intro-tap"), skip = $("#intro-skip");
+    const app = $(".app");
+    if (sessionStorage.getItem("santa-intro") || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      intro.remove();
+      return;
+    }
+    intro.classList.remove("hidden");
+    app.setAttribute("aria-hidden", "true");
+    document.documentElement.style.overflow = "hidden";
+
+    let finished = false;
+    const finish = () => {
+      if (finished) return;
+      finished = true;
+      sessionStorage.setItem("santa-intro", "1");
+      document.documentElement.style.overflow = "";
+      app.removeAttribute("aria-hidden");
+      app.classList.add("enter");
+      intro.classList.add("fade");
+      setTimeout(() => { video.pause(); intro.remove(); app.classList.remove("enter"); }, 1500);
+    };
+
+    tap.addEventListener("click", () => {
+      tap.classList.add("hidden");
+      skip.classList.remove("hidden");
+      vibrate(15);
+      video.muted = false; // el toque del usuario habilita el sonido
+      video.play().catch(() => {
+        video.muted = true;
+        video.play().catch(finish);
+      });
+    }, { once: true });
+    skip.addEventListener("click", finish);
+    video.addEventListener("ended", finish);
+    video.addEventListener("error", finish);
+  }
+
+  // En el inicio, al desplazar, la carta se aclara para que el texto no pise el título.
+  addEventListener("scroll", () => document.body.classList.toggle("scrolled", scrollY > 40), { passive: true });
+
   /* ---------------- Arranque ---------------- */
   const m = location.hash.match(/^#s=([\w-]+)/);
   if (m) startReveal(m[1]);
   else show("home");
+  runIntro();
 })();
