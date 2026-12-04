@@ -214,7 +214,7 @@
         const copy = el("button", { className: "btn btn-light", textContent: "Copiar link" });
         copy.addEventListener("click", async () => {
           try { await navigator.clipboard.writeText(url); toast("Link de " + p.name + " copiado"); }
-          catch { prompt("Copiá este link:", url); }
+          catch { await ask({ title: "Copiá este link", body: url, ok: "Listo", cancel: null, selectable: true }); }
           markSent();
         });
         const text = `🎅 ¡Hola ${p.name}! Ya se hizo el sorteo de "${state.event}". Abrí tu link secreto para ver a quién le regalás: ${url}`;
@@ -225,7 +225,7 @@
         if (navigator.share) {
           const shareText = `🎅 ¡Hola ${p.name}! Ya se hizo el sorteo de "${state.event}". Abrí tu link secreto para ver a quién le regalás:`;
           const sh = el("button", { className: "btn btn-primary btn-share", textContent: "Enviar link a " + p.name });
-          sh.addEventListener("click", () => navigator.share({ title: "Santa Secreto", text: shareText, url }).then(markSent).catch(() => {}));
+          sh.addEventListener("click", () => navigator.share({ title: "Santa Secreto", text: shareText, url }).then(markSent).catch((e) => { if (e && e.name !== "AbortError") copy.click(); }));
           acts.append(sh);
         }
         acts.append(wa, copy);
@@ -237,10 +237,10 @@
     );
   }
 
-  $("#btn-reveal-all").addEventListener("click", () => {
+  $("#btn-reveal-all").addEventListener("click", async () => {
     const box = $("#all-results");
     if (box.classList.contains("hidden")) {
-      if (!confirm("¿Seguro? Vas a ver quién le regala a quién y se arruina tu sorpresa 🙈")) return;
+      if (!(await ask({ title: "¿Ver todos los resultados?", body: "Vas a saber quién le regala a quién y se arruina tu sorpresa 🙈", ok: "Sí, mostrar" }))) return;
       box.replaceChildren(...state.people.map((p) => el("li", { textContent: `${p.name} → ${nameOf(state.pairs[p.id])}` })));
       box.classList.remove("hidden");
       $("#btn-reveal-all").textContent = "Ocultar resultados";
@@ -250,8 +250,8 @@
     }
   });
 
-  $("#btn-redraw").addEventListener("click", () => {
-    if (Object.keys(state.sent).length && !confirm("Ya enviaste algunos links. Si volvés a sortear, esos links dejarán de ser válidos. ¿Continuar?")) return;
+  $("#btn-redraw").addEventListener("click", async () => {
+    if (Object.keys(state.sent).length && !(await ask({ title: "¿Volver a sortear?", body: "Ya enviaste algunos links. Si volvés a sortear, esos links dejan de ser válidos y hay que mandarlos de nuevo.", ok: "Sortear de nuevo" }))) return;
     const pairs = draw(state.people, state.exclusions);
     if (!pairs) return toast("No se pudo sortear");
     state.pairs = pairs; state.sent = {}; save();
@@ -293,6 +293,29 @@
         confetti();
       }, 450);
     }, { once: true });
+  }
+
+  /* ---------------- Diálogo propio (reemplaza confirm/prompt) ---------------- */
+  function ask({ title, body, ok = "Aceptar", cancel = "Cancelar", selectable = false }) {
+    return new Promise((resolve) => {
+      const done = (v) => { wrap.remove(); resolve(v); };
+      const okBtn = el("button", { className: "btn btn-primary", textContent: ok });
+      okBtn.addEventListener("click", () => done(true));
+      const acts = el("div", { className: "dlg-acts" });
+      if (cancel) {
+        const no = el("button", { className: "btn btn-ghost", textContent: cancel });
+        no.addEventListener("click", () => done(false));
+        acts.append(no);
+      }
+      acts.append(okBtn);
+      const text = el("p", { className: "dlg-body" + (selectable ? " sel" : ""), textContent: body });
+      const box = el("div", { className: "dlg card", role: "dialog" }, el("h3", { textContent: title }), text, acts);
+      box.setAttribute("aria-modal", "true");
+      const wrap = el("div", { className: "dlg-wrap" }, box);
+      wrap.addEventListener("click", (e) => { if (e.target === wrap) done(false); });
+      document.body.append(wrap);
+      okBtn.focus();
+    });
   }
 
   /* ---------------- Toast & confetti ---------------- */
@@ -386,6 +409,22 @@
 
   // En el inicio, al desplazar, la carta se aclara para que el texto no pise el título.
   addEventListener("scroll", () => document.body.classList.toggle("scrolled", scrollY > 40), { passive: true });
+
+  /* ---------------- Imágenes: respaldo si no cargan ---------------- */
+  document.querySelectorAll("img").forEach((img) => {
+    const fail = () => {
+      if (img.dataset.fallback) img.replaceWith(el("span", { className: "img-fallback", textContent: img.dataset.fallback }));
+      else img.style.visibility = "hidden";
+    };
+    if (img.complete && !img.naturalWidth && img.src) fail();
+    else img.addEventListener("error", fail, { once: true });
+  });
+
+  // Gancho para el simulador (simulador.html): leer el estado y generar links.
+  window.santaSecreto = {
+    state: () => state,
+    linkFor: (id) => (state.pairs && state.pairs[id] ? linkFor(id) : null),
+  };
 
   /* ---------------- Arranque ---------------- */
   const m = location.hash.match(/^#s=([\w-]+)/);

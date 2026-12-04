@@ -290,3 +290,18 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--g
 @media (prefers-reduced-motion: reduce) {
   .gift, .result, .people li.new, .tap-hint, .app.enter .view > * { animation: none !important; }
 }
+
+/* ---------- Diálogo ---------- */
+.dlg-wrap {
+  position: fixed; inset: 0; z-index: 40; display: flex; align-items: flex-end; justify-content: center;
+  padding: 1rem calc(1rem + var(--safe-r)) calc(1rem + var(--safe-b)) calc(1rem + var(--safe-l));
+  background: rgba(43, 29, 22, .45); animation: fadein .2s ease-out;
+}
+.dlg { width: min(100%, 420px); padding: 1.25rem; background: var(--paper-light); animation: rise .3s cubic-bezier(.2,.8,.2,1); }
+.dlg h3 { color: var(--red); font-size: 1.3rem; }
+.dlg-body { margin: 0 0 1.1rem; line-height: 1.5; }
+.dlg-body.sel { user-select: all; -webkit-user-select: all; overflow-wrap: anywhere; font-size: .85rem; background: #fffdf7; border: 1px solid var(--line); border-radius: 10px; padding: .6rem; }
+.dlg-acts { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: .5rem; }
+@keyframes fadein { from { opacity: 0; } }
+@media (min-width: 720px) { .dlg-wrap { align-items: center; } }
+.img-fallback { display: block; font-size: clamp(7rem, 40vw, 11rem); line-height: 1; text-align: center; }

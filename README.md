@@ -25,6 +25,11 @@ el Santa Secreto entero se desarrolla sobre esa carta. Se puede saltear y se mue
 Las ilustraciones (portada, regalo, duende, gorro del sorteo y fondo) fueron generadas con **Higgsfield**
 (GPT Image 2.6) en estilo gouache navideño, y se cargan desde el CDN de Higgsfield.
 
+## Simulador
+
+`simulador.html` muestra la app real dentro de un celular, con botones para volver a ver el intro,
+cargar un sorteo de ejemplo y abrir el link de cualquier participante.
+
 ## Usarla
 
 Abrí `index.html` en el navegador, o publicala gratis en GitHub Pages

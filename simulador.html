@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Simulador Santa Secreto</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,800&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet" />
+<style>
+/* VOICE: cálido, festivo, un objeto bien hecho.
+   IDEA: el celular apoyado sobre la mesa de Navidad, con la app viva adentro.
+   PICTURE: el teléfono con la app real (iframe) es el protagonista.
+   COLOUR and TYPE: madera oscura, papel crema, rojo lacre; Fraunces + Nunito como la app.
+   LAYOUT: teléfono al centro, panel de control como una tarjeta al costado; en el celu, apilado. */
+:root{color-scheme:dark;--wood:#2b1d16;--paper:#f3e8cf;--ink:#3b2a1e;--red:#a3202f;--red-d:#761522;--pine:#2f5d45;--muted:#7d6a55;--line:rgba(140,100,45,.3)}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;font:16px/1.5 "Nunito",system-ui,sans-serif;color:var(--paper);overflow-x:clip;
+  background:radial-gradient(90% 70% at 50% 35%,#5a3a26 0%,#3a271c 45%,var(--wood) 80%)}
+.stage{min-height:100%;display:flex;align-items:center;justify-content:center;gap:clamp(20px,4vw,56px);padding:20px;flex-wrap:wrap}
+.phone{--w:390px;--h:844px;--s:1;width:calc((var(--w) + 24px) * var(--s));height:calc((var(--h) + 24px) * var(--s));flex:none;position:relative}
+.phone-body{position:absolute;top:0;left:0;width:calc(var(--w) + 24px);height:calc(var(--h) + 24px);transform:scale(var(--s));transform-origin:0 0;
+  background:linear-gradient(145deg,#1c1c1f,#0b0b0c);border-radius:58px;padding:12px;
+  box-shadow:0 0 0 2px #3a3a3e,0 40px 80px -20px rgba(0,0,0,.7),inset 0 0 0 1px rgba(255,255,255,.08)}
+.phone iframe{width:var(--w);height:var(--h);border:0;border-radius:46px;display:block;background:#2b1d16}
+.panel{width:min(340px,100%);background:var(--paper);color:var(--ink);border-radius:22px;padding:22px;box-shadow:0 24px 50px -24px rgba(0,0,0,.7)}
+h1{font:800 30px/1.05 "Fraunces",Georgia,serif;margin:0 0 6px;color:var(--red);text-wrap:balance}
+.sub{margin:0 0 18px;color:var(--muted);font-size:15px}
+h2{font:700 17px/1.2 "Fraunces",Georgia,serif;margin:18px 0 8px}
+.btn{font:800 15px "Nunito",sans-serif;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:46px;border-radius:999px;border:1.5px solid var(--line);background:#fffaf0;color:var(--ink);cursor:pointer;margin-bottom:8px;padding:0 16px}
+.btn:hover{background:#fff}
+.btn.primary{background:var(--red);color:#fff;border-color:var(--red-d);box-shadow:0 4px 0 var(--red-d)}
+.btn.primary:hover{background:#b62737}
+.btn:focus-visible{outline:3px solid #d9a845;outline-offset:2px}
+.people{display:flex;flex-wrap:wrap;gap:6px}
+.people button{font:700 14px "Nunito",sans-serif;min-height:40px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);background:#fffaf0;color:var(--pine);cursor:pointer}
+.people button:hover{background:#e7efe6}
+.empty{color:var(--muted);font-size:14px;margin:0}
+.note{font-size:13px;color:var(--muted);margin:16px 0 0;border-top:1px solid var(--line);padding-top:12px}
+@media(max-width:600px){.stage{padding:12px;gap:16px}.panel{padding:18px}h1{font-size:26px}}
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="phone" id="phone">
+    <div class="phone-body">
+      <iframe id="app" title="App Santa Secreto" allow="autoplay; clipboard-write"></iframe>
+    </div>
+  </div>
+
+  <aside class="panel">
+    <h1>Simulador Santa Secreto</h1>
+    <p class="sub">La app real, corriendo dentro de un celular. Tocá la carta para empezar.</p>
+
+    <button class="btn primary" id="b-intro">Ver el intro de nuevo</button>
+    <button class="btn" id="b-demo">Cargar sorteo de ejemplo</button>
+    <button class="btn" id="b-reset">Empezar de cero</button>
+
+    <h2>Abrir el link de un participante</h2>
+    <div class="people" id="people"><p class="empty">Hacé el sorteo y acá aparece cada participante para ver lo que recibe.</p></div>
+
+    <p class="note">El ejemplo usa nombres inventados. Lo que cargues queda guardado solo en este navegador.</p>
+  </aside>
+</div>
+
+<script>
+{
+  const APP = document.body.dataset.app || "index.html";
+  const KEY = "santa-secreto:v1";
+  const frame = document.getElementById("app");
+  const phone = document.getElementById("phone");
+  const win = () => frame.contentWindow;
+
+  function load(url) { frame.src = url + (url.includes("?") ? "&" : "?") + "t=" + Date.now(); }
+  function store(fn) { try { fn(win().localStorage, win().sessionStorage); } catch (e) {} }
+
+  // Escala el teléfono para que entre entero en pantalla.
+  function fit() {
+    const narrow = innerWidth <= 600;
+    const availH = innerHeight - (narrow ? 24 : 40);
+    const availW = innerWidth - 24;
+    const s = Math.min(1, availH / 868, availW / 414);
+    phone.style.setProperty("--s", s.toFixed(3));
+  }
+  const ro = new ResizeObserver(fit); ro.observe(document.body); fit();
+
+  document.getElementById("b-intro").addEventListener("click", () => {
+    store((ls, ss) => ss.removeItem("santa-intro"));
+    load(APP);
+  });
+  document.getElementById("b-reset").addEventListener("click", () => {
+    store((ls, ss) => { ls.removeItem(KEY); ss.removeItem("santa-intro"); });
+    load(APP);
+  });
+  document.getElementById("b-demo").addEventListener("click", () => {
+    const names = ["Abuela Marta", "Tío Javier", "Lucía", "Mateo", "Sofi", "Nico"];
+    const wishes = ["Plantas, té y libros de cocina", "Vino tinto o algo para el asado", "Aros, talle S en remeras", "Lego o algo de fútbol", "Libros de fantasía", ""];
+    const people = names.map((name, i) => ({ id: "demo" + i, name, wish: wishes[i] }));
+    const order = people.map((p) => p.id).sort(() => Math.random() - .5);
+    const pairs = {};
+    order.forEach((id, i) => { pairs[id] = order[(i + 1) % order.length]; });
+    const today = new Date();
+    const y = today.getMonth() === 11 && today.getDate() > 24 ? today.getFullYear() + 1 : today.getFullYear();
+    const state = { event: "Navidad en familia", budget: "$20.000", date: y + "-12-24", msg: "Nos vemos en lo de la abuela a las 21 h 🎄", people, exclusions: [["demo1", "demo2"]], pairs, sent: {} };
+    store((ls, ss) => { ls.setItem(KEY, JSON.stringify(state)); ss.setItem("santa-intro", "1"); });
+    load(APP);
+  });
+
+  // Lista de participantes del sorteo actual, para abrir su link.
+  const box = document.getElementById("people");
+  let last = "";
+  function refresh() {
+    let st = null;
+    try { st = win().santaSecreto && win().santaSecreto.state(); } catch (e) {}
+    const ppl = st && st.pairs ? st.people : [];
+    const sig = ppl.map((p) => p.id + p.name).join("|");
+    if (sig === last) return;
+    last = sig;
+    if (!ppl.length) {
+      box.innerHTML = '<p class="empty">Hacé el sorteo y acá aparece cada participante para ver lo que recibe.</p>';
+      return;
+    }
+    box.replaceChildren(...ppl.map((p) => {
+      const b = document.createElement("button");
+      b.textContent = p.name;
+      b.addEventListener("click", () => {
+        let url = null;
+        try { url = win().santaSecreto.linkFor(p.id); } catch (e) {}
+        if (!url) return;
+        const hash = url.slice(url.indexOf("#"));
+        store((ls, ss) => ss.removeItem("santa-intro"));
+        frame.src = APP + "?t=" + Date.now() + hash;
+      });
+      return b;
+    }));
+  }
+  setInterval(refresh, 800);
+
+  load(APP);
+}
+</script>
+</body>
+</html>
