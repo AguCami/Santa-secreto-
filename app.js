@@ -158,7 +158,6 @@ const authMsg = (e) => AUTH_ERRORS[e.code] || "No se pudo entrar. Probá de nuev
 function setTab(up) {
   signUpMode = up;
   $("#auth-title").textContent = up ? "Crear cuenta" : "Iniciar sesión";
-  $("#auth-sub").textContent = up ? "Usá el mail con el que te van a sumar al sorteo." : "Entrá con el mail con el que te sumaron al sorteo.";
   $("#auth-switch-q").textContent = up ? "¿Ya tenés cuenta?" : "¿No tenés cuenta?";
   $("#auth-switch-btn").textContent = up ? "Iniciá sesión" : "Registrate";
   $("#lbl-name").classList.toggle("hidden", !up);
