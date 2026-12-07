@@ -139,7 +139,7 @@ body[data-view] .paper-veil { opacity: 1; }
 .link-back:active { background: rgba(140,100,45,.12); }
 
 /* ---------- Inicio (siempre con sesión) ---------- */
-.hero { position: relative; padding: calc(4.25rem + var(--safe-t)) calc(1.5rem + var(--safe-r)) 0 calc(1.5rem + var(--safe-l)); text-align: center; }
+.hero { position: relative; padding: calc(1rem + var(--safe-t)) calc(1.5rem + var(--safe-r)) 0 calc(1.5rem + var(--safe-l)); text-align: center; }
 
 /* ---------- Avatar y perfil ---------- */
 .avatar {
@@ -148,14 +148,17 @@ body[data-view] .paper-veil { opacity: 1; }
   box-shadow: 0 0 0 2.5px #fffaf0, 0 0 0 4px var(--gold), var(--shadow);
 }
 .avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.avatar-sm { width: 42px; height: 42px; font-size: 1.2rem; }
+.avatar-md { width: 58px; height: 58px; font-size: 1.6rem; }
 .avatar-lg { width: 112px; height: 112px; font-size: 3rem; }
-.avatar-btn {
-  position: absolute; top: calc(.75rem + var(--safe-t)); right: calc(.9rem + var(--safe-r));
-  background: none; border: 0; padding: 4px; border-radius: 50%; cursor: pointer; touch-action: manipulation;
-  transition: transform 140ms var(--ease-out);
+/* Saludo con la foto, arriba del todo: toda la fila abre el perfil */
+.me-chip {
+  display: flex; align-items: center; gap: .8rem; width: 100%; margin: 0 0 1.1rem; padding: .35rem .25rem;
+  background: none; border: 0; font: inherit; color: var(--ink); text-align: left; cursor: pointer;
+  border-radius: 999px; touch-action: manipulation; transition: transform 140ms var(--ease-out);
 }
-.avatar-btn:active { transform: scale(.94); }
+.me-chip:active { transform: scale(.98); }
+.me-hello { font-size: 1.2rem; line-height: 1.25; min-width: 0; overflow-wrap: anywhere; }
+.me-hello strong { font-weight: 800; color: var(--ink); }
 .profile-head { text-align: center; margin: 1.25rem 0 1rem; }
 .profile-head h2 { margin: .8rem 0 0; }
 .p-email { margin: .1rem 0 0; color: var(--muted); overflow-wrap: anywhere; }
@@ -347,8 +350,6 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--g
 .btn-danger { color: var(--red); }
 
 /* Inicio con sesión */
-.hello { display: flex; align-items: center; justify-content: center; gap: .5rem; font-size: 1.15rem; margin: 0 0 .25rem; }
-.hello .ico { width: 2.4rem; height: 2.4rem; }
 .dash { padding-top: 0; padding-bottom: calc(2rem + var(--safe-b)); }
 .sec-title { font-family: "Fraunces", serif; font-size: 1.3rem; color: var(--red); margin: 1.25rem 0 .6rem; display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
 .draw-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .6rem; }

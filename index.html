@@ -41,15 +41,14 @@
   <!-- ===== INICIO ===== -->
   <section id="view-home" class="view hidden">
     <header class="hero">
-      <button class="avatar-btn" data-go="perfil" aria-label="Tu perfil">
-        <span class="avatar avatar-sm" id="home-avatar"></span>
-      </button>
       <h1 class="sr-only">Santa Secreto</h1>
+      <button class="me-chip" data-go="perfil" aria-label="Tu perfil">
+        <span class="avatar avatar-md" id="home-avatar"></span>
+        <span class="me-hello">Hola, <strong id="home-name"></strong></span>
+      </button>
       <div class="hero-text">
-        <!-- con sesión -->
         <div id="home-in">
           <p class="brand">Santa Secreto</p>
-          <p class="hello"><img src="assets/guante.webp" alt="" class="ico ico-lg" /> <span>Hola, <strong id="home-name"></strong></span></p>
           <div class="hero-actions">
             <button class="btn btn-primary" data-go="nuevo">Organizar un sorteo</button>
           </div>
