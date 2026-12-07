@@ -1,36 +1,53 @@
-# 🎅 Santa Secreto
+# Santa Secreto
 
-Web app para organizar el **amigo invisible / Santa Secreto** con familia y amigos.
+Web app para organizar el **amigo invisible / Santa Secreto** con familia y amigos, pensada 100% para el celular.
 
-- Cargá el nombre del sorteo, presupuesto, fecha y un mensaje para todos.
-- Sumá participantes (podés pegar varios separados por coma) y, si querés, ideas de regalo para cada uno.
-- Definí **exclusiones** (por ejemplo, parejas que no deberían tocarse entre sí).
-- Sorteá: cada persona recibe un **link secreto** (copiar, WhatsApp o compartir) que muestra solo a quién le regala.
-  El organizador no ve los resultados salvo que los pida explícitamente.
+- Quien organiza carga el evento (presupuesto, fecha, mensaje) y a cada participante con **nombre y mail**.
+- Puede definir **exclusiones** (por ejemplo, parejas que no deberían tocarse entre sí).
+- Al sortear, avisa a todos por **mail, WhatsApp o link**.
+- Cada persona **entra con su mail** (Google o mail y contraseña) desde su celular y, en su sesión,
+  la app le muestra **solo a quién le tiene que regalar**, con la lista de deseos de esa persona.
+- Cada uno puede escribir su propia lista de deseos para su Santa secreto.
+- Quien organiza ve quién ya entró a mirar su resultado, sin ver los resultados (salvo que los pida).
 
-Diseñada **100% para el celular** (mobile-first): botones grandes al alcance del pulgar, hoja de compartir nativa,
-barra fija para sortear, vibración al abrir el regalo, respeta el notch y se puede instalar en la pantalla de inicio.
+## Cómo funciona
 
-Es 100% estática: HTML + CSS + JS, sin backend ni cuentas. El estado del organizador se guarda en `localStorage`
-y cada resultado viaja codificado en el hash del link (`#s=...`).
+App estática (HTML + CSS + JS, sin compilar) con dos modos:
+
+- **Firebase** (para jugar de verdad): cuentas con Firebase Authentication y datos en Firestore.
+  Las reglas de [`firestore.rules`](firestore.rules) hacen que cada persona lea solo su propia asignación.
+  Configuración paso a paso en **[FIREBASE.md](FIREBASE.md)**.
+- **Demostración**: si `firebase-config.js` está en `null` (o la dirección tiene `?demo`), todo se guarda
+  en el navegador. Sirve para probar y para el simulador.
+
+| Archivo | Qué es |
+| --- | --- |
+| `index.html`, `styles.css`, `app.js` | La app (pantallas, sorteo, rutas) |
+| `backend-firebase.js` | Conexión a Firebase |
+| `backend-demo.js` | Versión local para el modo demostración |
+| `firebase-config.js` | Donde se pega la configuración de tu proyecto Firebase |
+| `firestore.rules` | Reglas de seguridad de la base de datos |
+| `simulador.html` | La app dentro de un celular, para probar entrando como distintas personas |
 
 ## Intro
 
 Al abrir la app aparece una carta navideña sobre la mesa (`assets/intro.mp4`). Al tocarla, el sobre se abre,
-sale la carta y ocupa toda la pantalla; su último cuadro (`assets/carta.jpg`) es el fondo de toda la app, así que
-el Santa Secreto entero se desarrolla sobre esa carta. Se puede saltear y se muestra una vez por sesión.
+sale la carta y ocupa toda la pantalla; su último cuadro (`assets/carta.jpg`) es el fondo de toda la app.
+Se puede saltear y se muestra una vez por sesión.
 
 ## Diseño
 
-Las ilustraciones (portada, regalo, duende, gorro del sorteo y fondo) fueron generadas con **Higgsfield**
-(GPT Image 2.6) en estilo gouache navideño, y se cargan desde el CDN de Higgsfield.
+Todas las ilustraciones (regalo, duendes, sobre, llave, guante, estrellas, sello, etc.) fueron generadas con
+**Higgsfield** (GPT Image 2.6) en estilo gouache navideño y están en `assets/` en formato WebP.
+La app no usa emojis.
 
 ## Simulador
 
-`simulador.html` muestra la app real dentro de un celular, con botones para volver a ver el intro,
-cargar un sorteo de ejemplo y abrir el link de cualquier participante.
+`simulador.html` muestra la app real dentro de un celular en modo demostración: carga un sorteo de
+ejemplo y permite **entrar como cada participante** para ver que cada uno solo ve su resultado.
 
-## Usarla
+## Publicarla
 
-Abrí `index.html` en el navegador, o publicala gratis en GitHub Pages
-(Settings → Pages → Deploy from branch) para poder mandar los links a todos.
+1. Seguí [FIREBASE.md](FIREBASE.md) y pegá tu configuración en `firebase-config.js`.
+2. Publicala gratis en GitHub Pages (*Settings → Pages → Deploy from a branch*).
+3. Agregá el dominio de GitHub Pages en Firebase (*Authentication → Settings → Dominios autorizados*).

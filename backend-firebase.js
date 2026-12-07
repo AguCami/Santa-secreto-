@@ -1,0 +1,158 @@
+// Backend real: Firebase Authentication + Cloud Firestore.
+// Las reglas de seguridad (firestore.rules) garantizan que cada persona
+// solo pueda leer SU asignación. Ver FIREBASE.md para configurarlo.
+
+const V = "10.14.1";
+const CDN = `https://www.gstatic.com/firebasejs/${V}`;
+
+export async function createFirebaseBackend(config) {
+  const [{ initializeApp }, A, F] = await Promise.all([
+    import(`${CDN}/firebase-app.js`),
+    import(`${CDN}/firebase-auth.js`),
+    import(`${CDN}/firebase-firestore.js`),
+  ]);
+
+  const app = initializeApp(config);
+  const auth = A.getAuth(app);
+  auth.languageCode = "es";
+  const db = F.getFirestore(app);
+  const { doc, collection } = F;
+
+  // En desarrollo (simulaciones locales) se puede apuntar a los emuladores.
+  if (config.emulators) {
+    A.connectAuthEmulator(auth, config.emulators.auth, { disableWarnings: true });
+    const [h, p] = config.emulators.firestore.split(":");
+    F.connectFirestoreEmulator(db, h, Number(p));
+  }
+
+  const appUrl = () => location.origin + location.pathname;
+  const toUser = (u) => u && {
+    uid: u.uid,
+    email: (u.email || "").toLowerCase(),
+    name: u.displayName || (u.email || "").split("@")[0],
+    verified: u.emailVerified,
+  };
+  const me = () => {
+    if (!auth.currentUser) { const e = new Error("sin sesión"); e.code = "auth/requires-recent-login"; throw e; }
+    return toUser(auth.currentUser);
+  };
+  const withId = (s) => ({ id: s.id, ...s.data() });
+  const assignmentsFrom = (people, pairs) => {
+    const name = (e) => people.find((p) => p.email === e).name;
+    return Object.entries(pairs).map(([de, para]) => ({ de, deNombre: name(de), para, paraNombre: name(para) }));
+  };
+
+  return {
+    mode: "firebase",
+    supportsGoogle: true,
+
+    onUser(cb) { A.onAuthStateChanged(auth, (u) => cb(toUser(u))); },
+
+    async signInGoogle() {
+      const provider = new A.GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: "select_account" });
+      try { await A.signInWithPopup(auth, provider); }
+      catch (e) {
+        if (e.code === "auth/popup-blocked" || e.code === "auth/operation-not-supported-in-this-environment") {
+          await A.signInWithRedirect(auth, provider);
+        } else throw e;
+      }
+    },
+
+    async signIn(email, pass) { await A.signInWithEmailAndPassword(auth, email, pass); },
+
+    async signUp(name, email, pass) {
+      const { user } = await A.createUserWithEmailAndPassword(auth, email, pass);
+      await A.updateProfile(user, { displayName: name });
+      await A.sendEmailVerification(user, { url: appUrl() });
+    },
+
+    async resetPassword(email) { await A.sendPasswordResetEmail(auth, email, { url: appUrl() }); },
+    async resendVerification() { await A.sendEmailVerification(auth.currentUser, { url: appUrl() }); },
+
+    async refreshUser() {
+      await A.reload(auth.currentUser);
+      await auth.currentUser.getIdToken(true); // para que las reglas vean email_verified actualizado
+      return toUser(auth.currentUser);
+    },
+
+    async signOut() { await A.signOut(auth); },
+
+    async listMine() {
+      const u = me();
+      const col = collection(db, "sorteos");
+      const [own, mine] = await Promise.all([
+        F.getDocs(F.query(col, F.where("ownerUid", "==", u.uid))),
+        F.getDocs(F.query(col, F.where("emails", "array-contains", u.email))),
+      ]);
+      return { organized: own.docs.map(withId), participating: mine.docs.map(withId) };
+    },
+
+    async createDraw(info, people, pairs) {
+      const u = me();
+      const ref = doc(collection(db, "sorteos"));
+      const b = F.writeBatch(db);
+      b.set(ref, {
+        ...info, ownerUid: u.uid, ownerEmail: u.email, ownerNombre: u.name,
+        emails: people.map((p) => p.email),
+        creado: F.serverTimestamp(), sorteadoEn: F.serverTimestamp(),
+      });
+      people.forEach((p) => b.set(doc(ref, "participantes", p.email), { email: p.email, nombre: p.name, deseos: "", vistoEn: null }));
+      assignmentsFrom(people, pairs).forEach((a) => b.set(doc(ref, "asignaciones", a.de), a));
+      await b.commit();
+      return ref.id;
+    },
+
+    async getDraw(id) {
+      const s = await F.getDoc(doc(db, "sorteos", id));
+      return s.exists() ? withId(s) : null;
+    },
+
+    async getParticipants(id) {
+      const s = await F.getDocs(collection(db, "sorteos", id, "participantes"));
+      return s.docs.map((d) => d.data());
+    },
+
+    async getMyAssignment(id) {
+      const s = await F.getDoc(doc(db, "sorteos", id, "asignaciones", me().email));
+      return s.exists() ? s.data() : null;
+    },
+
+    async getAllAssignments(id) {
+      const s = await F.getDocs(collection(db, "sorteos", id, "asignaciones"));
+      return s.docs.map((d) => d.data());
+    },
+
+    async saveWish(id, text) {
+      await F.updateDoc(doc(db, "sorteos", id, "participantes", me().email), { deseos: text });
+    },
+
+    async markSeen(id) {
+      const ref = doc(db, "sorteos", id, "participantes", me().email);
+      const s = await F.getDoc(ref);
+      if (s.exists() && !s.data().vistoEn) await F.updateDoc(ref, { vistoEn: F.serverTimestamp() });
+    },
+
+    async redraw(id, pairs, people) {
+      const ref = doc(db, "sorteos", id);
+      const b = F.writeBatch(db);
+      assignmentsFrom(people, pairs).forEach((a) => b.set(doc(ref, "asignaciones", a.de), a));
+      people.forEach((p) => b.update(doc(ref, "participantes", p.email), { vistoEn: null }));
+      b.update(ref, { sorteadoEn: F.serverTimestamp() });
+      await b.commit();
+    },
+
+    async deleteDraw(id) {
+      const ref = doc(db, "sorteos", id);
+      const [parts, asigs] = await Promise.all([
+        F.getDocs(collection(ref, "participantes")),
+        F.getDocs(collection(ref, "asignaciones")),
+      ]);
+      const b = F.writeBatch(db);
+      parts.docs.forEach((d) => b.delete(d.ref));
+      asigs.docs.forEach((d) => b.delete(d.ref));
+      await b.commit();
+      await F.deleteDoc(ref);
+    },
+  };
+}

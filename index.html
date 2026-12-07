@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Santa Secreto · Sorteo de regalos en familia</title>
-  <meta name="description" content="Organizá tu Santa Secreto con familia y amigos: sorteo, exclusiones y un link secreto para cada participante." />
+  <meta name="description" content="Organizá tu Santa Secreto con familia y amigos: cada uno entra con su mail y descubre a quién le regala." />
   <meta name="theme-color" content="#2b1d16" />
   <meta name="color-scheme" content="light" />
   <meta name="format-detection" content="telephone=no" />
@@ -12,11 +12,11 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Santa Secreto" />
-  <link rel="apple-touch-icon" href="https://d8j0ntlcm91z4.cloudfront.net/user_3HBPMQX539vO3FhGB3KdMYcXlnX/hf_20261204_162041_bdac045f-5164-414e-bc50-8b437446ebc5.png" />
+  <link rel="apple-touch-icon" href="assets/icono.png" />
+  <link rel="icon" href="assets/regalo.webp" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="preload" as="image" href="assets/intro-inicio.jpg" />
   <link rel="preload" as="image" href="assets/carta.jpg" />
-  <link rel="icon" href="https://d8j0ntlcm91z4.cloudfront.net/user_3HBPMQX539vO3FhGB3KdMYcXlnX/hf_20261204_162041_bdac045f-5164-414e-bc50-8b437446ebc5.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet" />
@@ -30,153 +30,268 @@
   <div id="intro" class="intro hidden">
     <video id="intro-video" src="assets/intro.mp4" poster="assets/intro-inicio.jpg" playsinline webkit-playsinline muted preload="auto"></video>
     <button id="intro-tap" class="intro-tap" aria-label="Abrir la carta">
-      <span class="tap-hint">✨ Tocá la carta para abrirla</span>
+      <span class="tap-hint"><img src="assets/estrellas.webp" alt="" class="ico" /> Tocá la carta para abrirla</span>
     </button>
     <button id="intro-skip" class="intro-skip hidden">Saltar ›</button>
   </div>
 
   <main class="app">
+  <div id="demo-banner" class="demo-banner hidden">Modo demostración: los datos quedan solo en este navegador.</div>
+
   <!-- ===== INICIO ===== -->
-  <section id="view-home" class="view">
+  <section id="view-home" class="view hidden">
     <header class="hero">
       <h1 class="sr-only">Santa Secreto</h1>
       <div class="hero-text">
-        <p class="lead">Cada uno recibe su link secreto y descubre a quién le regala. ¡Ni vos vas a saberlo!</p>
-        <div class="hero-actions">
-          <button class="btn btn-primary" data-go="setup">Crear sorteo</button>
-          <button class="btn btn-ghost hidden" id="btn-resume" data-go="results">Ver mi último sorteo</button>
+        <!-- sin sesión -->
+        <div id="home-out">
+          <p class="lead">Cada uno entra con su mail y descubre a quién le regala. ¡Ni el que organiza lo sabe!</p>
+          <div class="hero-actions">
+            <button class="btn btn-primary" data-go="entrar">Entrar</button>
+          </div>
+        </div>
+        <!-- con sesión -->
+        <div id="home-in" class="hidden">
+          <p class="brand">Santa Secreto</p>
+          <p class="hello"><img src="assets/guante.webp" alt="" class="ico ico-lg" /> <span>Hola, <strong id="home-name"></strong></span></p>
+          <div class="hero-actions">
+            <button class="btn btn-primary" data-go="nuevo">Organizar un sorteo</button>
+          </div>
         </div>
       </div>
     </header>
 
-    <ol class="steps">
+    <div id="home-dash" class="container dash hidden">
+      <section>
+        <h2 class="sec-title">Te toca regalar</h2>
+        <ul id="my-draws" class="draw-list"></ul>
+        <p id="my-draws-empty" class="empty card">
+          <img src="assets/sobre.webp" alt="" class="empty-img" />
+          <span>Cuando alguien te sume a un sorteo con <strong id="home-email"></strong>, va a aparecer acá.</span>
+        </p>
+      </section>
+      <section id="org-section" class="hidden">
+        <h2 class="sec-title">Sorteos que organizás</h2>
+        <ul id="org-draws" class="draw-list"></ul>
+      </section>
+      <button class="btn btn-ghost btn-small" id="btn-logout">Salir de la cuenta</button>
+    </div>
+
+    <ol id="home-steps" class="steps">
       <li class="card step">
-        <img src="https://d8j0ntlcm91z4.cloudfront.net/user_3HBPMQX539vO3FhGB3KdMYcXlnX/hf_20261204_162042_71a7d92b-e1ea-4642-9043-f6a15ac7d0ac.png" alt="" loading="lazy" />
+        <img src="assets/sorteo.webp" alt="" loading="lazy" />
         <h3>1 · Sumá a todos</h3>
-        <p>Escribí los nombres, el presupuesto y la fecha del intercambio.</p>
+        <p>Nombre y mail de cada uno, presupuesto y fecha del intercambio.</p>
       </li>
       <li class="card step">
-        <img src="https://d8j0ntlcm91z4.cloudfront.net/user_3HBPMQX539vO3FhGB3KdMYcXlnX/hf_20261204_162041_bdac045f-5164-414e-bc50-8b437446ebc5.png" alt="" loading="lazy" />
+        <img src="assets/regalo.webp" alt="" loading="lazy" />
         <h3>2 · Sorteá</h3>
         <p>Evitá parejas o hermanos que no quieran regalarse entre sí.</p>
       </li>
       <li class="card step">
-        <img src="https://d8j0ntlcm91z4.cloudfront.net/user_3HBPMQX539vO3FhGB3KdMYcXlnX/hf_20261204_162042_54f6a34d-daaa-4b7c-a744-8db5355b895e.png" alt="" loading="lazy" />
-        <h3>3 · Compartí los links</h3>
-        <p>Mandá a cada uno su link secreto por WhatsApp. ¡Shhh!</p>
+        <img src="assets/duende.webp" alt="" loading="lazy" />
+        <h3>3 · Cada uno entra</h3>
+        <p>Con su mail ve a quién le regala y escribe su lista de deseos.</p>
       </li>
     </ol>
-    <footer class="foot">Todo queda en tu navegador. Sin cuentas, sin registros.</footer>
+    <footer class="foot">Hecho para jugar en familia y con amigos.</footer>
   </section>
 
-  <!-- ===== CONFIGURACIÓN ===== -->
-  <section id="view-setup" class="view hidden">
+  <!-- ===== ENTRAR ===== -->
+  <section id="view-entrar" class="view hidden">
     <nav class="topbar">
-      <button class="link-back" data-go="home" aria-label="Volver al inicio">←</button>
+      <button class="link-back" data-go="inicio" aria-label="Volver al inicio">←</button>
+      <span class="topbar-title">Entrar</span>
+    </nav>
+    <div class="container narrow">
+      <div class="auth-head">
+        <img src="assets/llave.webp" alt="" class="auth-img" />
+        <h2>Entrá con tu mail</h2>
+        <p class="lead small">Usá el mismo mail con el que te sumaron al sorteo.</p>
+      </div>
+
+      <button class="btn btn-google" id="btn-google">
+        <svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
+        Continuar con Google
+      </button>
+      <p class="divider" id="auth-divider"><span>o con mail y contraseña</span></p>
+
+      <div class="tabs" role="tablist">
+        <button role="tab" class="tab active" id="tab-in" aria-selected="true">Ya tengo cuenta</button>
+        <button role="tab" class="tab" id="tab-up" aria-selected="false">Soy nuevo</button>
+      </div>
+      <form id="auth-form" class="card form" novalidate>
+        <label id="lbl-name" class="hidden">Tu nombre
+          <input id="a-name" type="text" autocomplete="name" autocapitalize="words" maxlength="30" />
+        </label>
+        <label>Mail
+          <input id="a-email" type="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" />
+        </label>
+        <label>Contraseña
+          <input id="a-pass" type="password" autocomplete="current-password" minlength="6" />
+        </label>
+        <p id="auth-error" class="error" role="alert"></p>
+        <button type="submit" class="btn btn-primary btn-big" id="auth-submit">Entrar</button>
+        <button type="button" class="link-btn" id="btn-forgot">Me olvidé la contraseña</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- ===== VERIFICAR MAIL ===== -->
+  <section id="view-verificar" class="view hidden">
+    <div class="container narrow center pad-top">
+      <img src="assets/sobre.webp" alt="" class="auth-img" />
+      <h2>Confirmá tu mail</h2>
+      <p class="lead small">Te mandamos un mail a <strong id="verify-email"></strong>. Abrí el link que dice y después tocá el botón.</p>
+      <div class="stack">
+        <button class="btn btn-primary" id="btn-verified">Ya lo confirmé</button>
+        <button class="btn btn-ghost" id="btn-resend">Reenviar el mail</button>
+        <button class="link-btn" id="btn-other">Usar otra cuenta</button>
+      </div>
+      <p class="hint">Si no lo ves, revisá en Spam o Promociones.</p>
+    </div>
+  </section>
+
+  <!-- ===== NUEVO SORTEO ===== -->
+  <section id="view-nuevo" class="view hidden">
+    <nav class="topbar">
+      <button class="link-back" data-go="inicio" aria-label="Volver al inicio">←</button>
       <span class="topbar-title">Nuevo sorteo</span>
     </nav>
     <div class="container">
-
       <form id="setup-form" class="card form" novalidate>
         <fieldset>
           <legend>El evento</legend>
           <label>Nombre del sorteo
-            <input id="f-event" type="text" maxlength="60" autocapitalize="sentences" enterkeyhint="next" placeholder="Navidad Familia García 2026" required />
+            <input id="f-event" type="text" maxlength="60" placeholder="Navidad Familia García 2026" autocapitalize="sentences" enterkeyhint="next" />
           </label>
           <div class="row">
             <label>Presupuesto
-              <input id="f-budget" type="text" maxlength="30" enterkeyhint="next" placeholder="$20.000" />
+              <input id="f-budget" type="text" maxlength="30" placeholder="$20.000" enterkeyhint="next" />
             </label>
             <label>Fecha del intercambio
               <input id="f-date" type="date" />
             </label>
           </div>
           <label>Mensaje para todos <span class="opt">(opcional)</span>
-            <textarea id="f-msg" rows="2" maxlength="200" placeholder="Nos vemos en lo de la abuela a las 21 h 🎄"></textarea>
+            <textarea id="f-msg" rows="2" maxlength="200" placeholder="Nos vemos en lo de la abuela a las 21 h"></textarea>
           </label>
         </fieldset>
 
         <fieldset>
           <legend>Participantes <span class="pill" id="count">0</span></legend>
-          <div class="add-row">
-            <input id="f-name" type="text" placeholder="Nombre" autocomplete="off" autocapitalize="words" enterkeyhint="done" />
+          <p class="hint">Cada uno va a entrar a la app con este mail para ver su resultado.</p>
+          <div class="person-add">
+            <input id="f-name" type="text" placeholder="Nombre" autocomplete="off" autocapitalize="words" maxlength="30" enterkeyhint="next" aria-label="Nombre" />
+            <input id="f-mail" type="email" placeholder="mail@ejemplo.com" autocomplete="off" inputmode="email" autocapitalize="off" spellcheck="false" enterkeyhint="done" aria-label="Mail" />
             <button type="button" class="btn btn-secondary" id="btn-add">Agregar</button>
           </div>
-          <p class="hint">Tip: podés pegar varios nombres separados por coma.</p>
           <ul id="people" class="people"></ul>
         </fieldset>
 
         <fieldset>
-          <legend>Exclusiones <span class="opt">(opcional)</span></legend>
+          <legend><img src="assets/bastones.webp" alt="" class="ico ico-lg" /> Exclusiones <span class="opt">(opcional)</span></legend>
           <p class="hint">Personas que no deberían tocarse entre sí (por ejemplo, parejas).</p>
           <div class="ex-row">
             <select id="f-ex-a" aria-label="Persona A"></select>
-            <span class="amp" aria-hidden="true">✗</span>
+            <img src="assets/bastones.webp" alt="no con" class="ico" />
             <select id="f-ex-b" aria-label="Persona B"></select>
             <button type="button" class="btn btn-secondary" id="btn-ex">Agregar exclusión</button>
           </div>
           <ul id="exclusions" class="chips"></ul>
         </fieldset>
-
       </form>
     </div>
     <div class="bottom-bar">
       <p id="setup-error" class="error" role="alert"></p>
-      <button type="submit" form="setup-form" class="btn btn-primary btn-big">🎁 Sortear</button>
+      <button type="submit" form="setup-form" class="btn btn-primary btn-big" id="btn-draw"><img src="assets/regalo.webp" alt="" class="ico ico-lg" /> Sortear</button>
     </div>
   </section>
 
-  <!-- ===== RESULTADOS (ORGANIZADOR) ===== -->
-  <section id="view-results" class="view hidden">
+  <!-- ===== ORGANIZADOR ===== -->
+  <section id="view-org" class="view hidden">
     <nav class="topbar">
-      <button class="link-back" data-go="home" aria-label="Volver al inicio">←</button>
-      <span class="topbar-title">Links secretos</span>
+      <button class="link-back" data-go="inicio" aria-label="Volver al inicio">←</button>
+      <span class="topbar-title">Tu sorteo</span>
     </nav>
     <div class="container">
       <div class="results-head">
-        <img src="https://d8j0ntlcm91z4.cloudfront.net/user_3HBPMQX539vO3FhGB3KdMYcXlnX/hf_20261204_162042_54f6a34d-daaa-4b7c-a744-8db5355b895e.png" alt="" class="mascot" />
+        <img src="assets/duende.webp" alt="" class="mascot" />
         <div>
-          <h2 id="r-title">¡Sorteo listo!</h2>
-          <p class="lead small">Mandale a cada persona <strong>su</strong> link. Los resultados están ocultos para que vos también te lleves la sorpresa.</p>
+          <h2 id="o-title"></h2>
+          <p class="lead small">Avisales que ya está el sorteo: cada uno entra con su mail y ve a quién le regala. Vos tampoco lo sabés.</p>
         </div>
       </div>
-      <ul id="links" class="links"></ul>
+
+      <div class="card share-card">
+        <h3>Avisar a todos</h3>
+        <div class="share-acts">
+          <a class="btn btn-primary" id="o-mail"><img src="assets/sobre.webp" alt="" class="ico ico-lg" /> Mandar mail a todos</a>
+          <a class="btn btn-wa" id="o-wa" target="_blank" rel="noopener">WhatsApp</a>
+          <button class="btn btn-light" id="o-copy">Copiar link</button>
+        </div>
+      </div>
+
+      <h3 class="sec-title">Participantes <span class="pill" id="o-seen"></span></h3>
+      <ul id="o-people" class="status-list"></ul>
+
       <div class="results-actions">
         <button class="btn btn-ghost" id="btn-reveal-all">Ver todos los resultados</button>
         <button class="btn btn-ghost" id="btn-redraw">Volver a sortear</button>
-        <button class="btn btn-ghost" data-go="setup">Editar participantes</button>
+        <button class="btn btn-ghost btn-danger" id="btn-delete">Borrar sorteo</button>
       </div>
       <ul id="all-results" class="chips hidden"></ul>
     </div>
   </section>
 
-  <!-- ===== REVELACIÓN (PARTICIPANTE) ===== -->
-  <section id="view-reveal" class="view hidden">
+  <!-- ===== MI RESULTADO (PARTICIPANTE) ===== -->
+  <section id="view-ver" class="view hidden">
+    <nav class="topbar">
+      <button class="link-back" data-go="inicio" aria-label="Volver al inicio">←</button>
+      <span class="topbar-title" id="v-event"></span>
+    </nav>
     <div class="container narrow center">
-      <p class="eyebrow" id="v-event"></p>
-      <h2>Hola, <span id="v-giver"></span> 👋</h2>
+      <h2 class="hello-title">Hola, <span id="v-giver"></span> <img src="assets/guante.webp" alt="" class="ico ico-xl" /></h2>
       <p class="lead small" id="v-instr">Tocá el regalo para descubrir a quién le regalás.</p>
       <button class="gift" id="gift" aria-label="Abrir regalo">
-        <img data-fallback="🎁" src="https://d8j0ntlcm91z4.cloudfront.net/user_3HBPMQX539vO3FhGB3KdMYcXlnX/hf_20261204_162041_bdac045f-5164-414e-bc50-8b437446ebc5.png" alt="" />
+        <img src="assets/regalo.webp" alt="" />
       </button>
       <div id="v-result" class="card result hidden" aria-live="polite">
-        <p>Te tocó regalarle a</p>
+        <p class="kicker">Te toca regalarle a</p>
         <p class="receiver" id="v-receiver"></p>
         <dl class="meta">
           <div id="v-budget-wrap"><dt>Presupuesto</dt><dd id="v-budget"></dd></div>
           <div id="v-date-wrap"><dt>Fecha</dt><dd id="v-date"></dd></div>
         </dl>
-        <div id="v-wish-wrap" class="wish"><strong>💡 Ideas de regalo:</strong> <span id="v-wish"></span></div>
+        <div class="wish">
+          <img src="assets/idea.webp" alt="" class="wish-img" />
+          <div>
+            <strong>Lista de deseos de <span id="v-rname"></span></strong>
+            <p id="v-wish"></p>
+          </div>
+        </div>
         <p class="msg" id="v-msg"></p>
-        <p class="hint">🤫 ¡No se lo cuentes a nadie!</p>
+        <p class="secret"><img src="assets/duende.webp" alt="" class="ico ico-xl" /> ¡No se lo cuentes a nadie!</p>
       </div>
+
+      <form id="my-wish-form" class="card form my-wish hidden">
+        <h3>Tu lista de deseos</h3>
+        <p class="hint">Tu Santa secreto la va a ver. Ideas, talles, gustos…</p>
+        <textarea id="my-wish" rows="3" maxlength="300" placeholder="Libros de fantasía, talle M, nada de chocolate"></textarea>
+        <button type="submit" class="btn btn-secondary" id="btn-wish">Guardar</button>
+      </form>
     </div>
   </section>
 
+  <!-- ===== CARGANDO / ERRORES ===== -->
+  <section id="view-cargando" class="view hidden">
+    <div class="container center pad-top"><img src="assets/estrellas.webp" alt="" class="loading-img" /><p class="lead small" id="loading-msg">Cargando…</p></div>
+  </section>
   </main>
 
   <div id="toast" class="toast" role="status"></div>
   <canvas id="confetti" aria-hidden="true"></canvas>
-  <script src="app.js"></script>
+  <script src="firebase-config.js"></script>
+  <script type="module" src="app.js"></script>
 </body>
 </html>

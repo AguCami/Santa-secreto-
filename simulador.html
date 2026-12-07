@@ -38,6 +38,9 @@ h2{font:700 17px/1.2 "Fraunces",Georgia,serif;margin:18px 0 8px}
 .people button{font:700 14px "Nunito",sans-serif;min-height:40px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);background:#fffaf0;color:var(--pine);cursor:pointer}
 .people button:hover{background:#e7efe6}
 .empty{color:var(--muted);font-size:14px;margin:0}
+.hint-s{font-size:14px;color:var(--muted);margin:0 0 8px}
+.who{font-size:14px;margin:10px 0 0;color:var(--pine);font-weight:700}
+.people button.on{background:var(--pine);color:#fff;border-color:var(--pine)}
 .note{font-size:13px;color:var(--muted);margin:16px 0 0;border-top:1px solid var(--line);padding-top:12px}
 @media(max-width:600px){.stage{padding:12px;gap:16px}.panel{padding:18px}h1{font-size:26px}}
 </style>
@@ -52,93 +55,105 @@ h2{font:700 17px/1.2 "Fraunces",Georgia,serif;margin:18px 0 8px}
 
   <aside class="panel">
     <h1>Simulador Santa Secreto</h1>
-    <p class="sub">La app real, corriendo dentro de un celular. Tocá la carta para empezar.</p>
+    <p class="sub">La app real dentro de un celular, en modo demostración: los datos quedan en este navegador.</p>
 
-    <button class="btn primary" id="b-intro">Ver el intro de nuevo</button>
-    <button class="btn" id="b-demo">Cargar sorteo de ejemplo</button>
+    <button class="btn primary" id="b-demo">Cargar sorteo de ejemplo</button>
+    <button class="btn" id="b-intro">Ver el intro de nuevo</button>
     <button class="btn" id="b-reset">Empezar de cero</button>
 
-    <h2>Abrir el link de un participante</h2>
-    <div class="people" id="people"><p class="empty">Hacé el sorteo y acá aparece cada participante para ver lo que recibe.</p></div>
+    <h2>Entrar como…</h2>
+    <p class="hint-s">Cada persona ve solo a quién le regala. Probá entrar con distintas cuentas.</p>
+    <div class="people" id="people"><p class="empty">Cargá el ejemplo o creá cuentas en la app y aparecen acá.</p></div>
+    <p class="who" id="who"></p>
 
-    <p class="note">El ejemplo usa nombres inventados. Lo que cargues queda guardado solo en este navegador.</p>
+    <p class="note">El ejemplo usa nombres y mails inventados. La contraseña de todas las cuentas de ejemplo es <strong>navidad</strong>.</p>
   </aside>
 </div>
 
 <script>
 {
-  const APP = document.body.dataset.app || "index.html";
-  const KEY = "santa-secreto:v1";
+  const APP = (document.body.dataset.app || "index.html") + "?demo=1";
+  const DB = "santa-demo:db", SES = "santa-demo:sesion";
   const frame = document.getElementById("app");
   const phone = document.getElementById("phone");
   const win = () => frame.contentWindow;
+  const ls = () => { try { return win().localStorage; } catch (e) { return localStorage; } };
+  const ss = () => { try { return win().sessionStorage; } catch (e) { return sessionStorage; } };
+  const readDb = () => { try { return JSON.parse(ls().getItem(DB)) || { users: {}, sorteos: {} }; } catch (e) { return { users: {}, sorteos: {} }; } };
 
-  function load(url) { frame.src = url + (url.includes("?") ? "&" : "?") + "t=" + Date.now(); }
-  function store(fn) { try { fn(win().localStorage, win().sessionStorage); } catch (e) {} }
+  function load(hash) { frame.src = APP + "&t=" + Date.now() + (hash || ""); }
 
   // Escala el teléfono para que entre entero en pantalla.
   function fit() {
     const narrow = innerWidth <= 600;
-    const availH = innerHeight - (narrow ? 24 : 40);
-    const availW = innerWidth - 24;
-    const s = Math.min(1, availH / 868, availW / 414);
+    const s = Math.min(1, (innerHeight - (narrow ? 24 : 40)) / 868, (innerWidth - 24) / 414);
     phone.style.setProperty("--s", s.toFixed(3));
   }
-  const ro = new ResizeObserver(fit); ro.observe(document.body); fit();
+  new ResizeObserver(fit).observe(document.body); fit();
 
-  document.getElementById("b-intro").addEventListener("click", () => {
-    store((ls, ss) => ss.removeItem("santa-intro"));
-    load(APP);
-  });
+  document.getElementById("b-intro").addEventListener("click", () => { ss().removeItem("santa-intro"); load(); });
   document.getElementById("b-reset").addEventListener("click", () => {
-    store((ls, ss) => { ls.removeItem(KEY); ss.removeItem("santa-intro"); });
-    load(APP);
-  });
-  document.getElementById("b-demo").addEventListener("click", () => {
-    const names = ["Abuela Marta", "Tío Javier", "Lucía", "Mateo", "Sofi", "Nico"];
-    const wishes = ["Plantas, té y libros de cocina", "Vino tinto o algo para el asado", "Aros, talle S en remeras", "Lego o algo de fútbol", "Libros de fantasía", ""];
-    const people = names.map((name, i) => ({ id: "demo" + i, name, wish: wishes[i] }));
-    const order = people.map((p) => p.id).sort(() => Math.random() - .5);
-    const pairs = {};
-    order.forEach((id, i) => { pairs[id] = order[(i + 1) % order.length]; });
-    const today = new Date();
-    const y = today.getMonth() === 11 && today.getDate() > 24 ? today.getFullYear() + 1 : today.getFullYear();
-    const state = { event: "Navidad en familia", budget: "$20.000", date: y + "-12-24", msg: "Nos vemos en lo de la abuela a las 21 h 🎄", people, exclusions: [["demo1", "demo2"]], pairs, sent: {} };
-    store((ls, ss) => { ls.setItem(KEY, JSON.stringify(state)); ss.setItem("santa-intro", "1"); });
-    load(APP);
+    ls().removeItem(DB); ls().removeItem(SES); ss().removeItem("santa-intro"); load();
   });
 
-  // Lista de participantes del sorteo actual, para abrir su link.
-  const box = document.getElementById("people");
+  // Sorteo de ejemplo: vos organizás y participás, con 5 familiares.
+  document.getElementById("b-demo").addEventListener("click", () => {
+    const people = [
+      ["Vos", "vos@ejemplo.com", ""],
+      ["Abuela Marta", "marta@ejemplo.com", "Plantas, té en hebras y libros de cocina"],
+      ["Tío Javier", "javier@ejemplo.com", "Algo para el asado o un buen vino tinto"],
+      ["Lucía", "lucia@ejemplo.com", "Aros, cuadernos lindos. Talle S"],
+      ["Mateo", "mateo@ejemplo.com", ""],
+      ["Sofi", "sofi@ejemplo.com", "Libros de fantasía y medias divertidas"],
+    ];
+    const users = {};
+    people.forEach(([name, email], i) => { users[email] = { uid: "u" + i, name, pass: "navidad" }; });
+    const emails = people.map((p) => p[1]);
+    let order;
+    do { order = emails.slice().sort(() => Math.random() - .5); }
+    while (order.some((e, i) => { const n = order[(i + 1) % order.length]; return (e === "javier@ejemplo.com" && n === "lucia@ejemplo.com") || (e === "lucia@ejemplo.com" && n === "javier@ejemplo.com"); }));
+    const name = (e) => people.find((p) => p[1] === e)[0];
+    const asignaciones = {};
+    order.forEach((e, i) => { const n = order[(i + 1) % order.length]; asignaciones[e] = { de: e, deNombre: name(e), para: n, paraNombre: name(n) }; });
+    const participantes = {};
+    people.forEach(([nombre, email, deseos]) => { participantes[email] = { email, nombre, deseos, vistoEn: null }; });
+    participantes["marta@ejemplo.com"].vistoEn = Date.now();
+    const t = new Date();
+    const y = t.getMonth() === 11 && t.getDate() > 24 ? t.getFullYear() + 1 : t.getFullYear();
+    const sorteos = { ejemplo: {
+      evento: "Navidad en familia", presupuesto: "$20.000", fecha: y + "-12-24", mensaje: "Nos vemos en lo de la abuela a las 21 h",
+      exclusiones: [{ a: "javier@ejemplo.com", b: "lucia@ejemplo.com" }],
+      ownerUid: "u0", ownerEmail: "vos@ejemplo.com", ownerNombre: "Vos", emails, creado: Date.now(), sorteadoEn: Date.now(),
+      participantes, asignaciones,
+    } };
+    ls().setItem(DB, JSON.stringify({ users, sorteos }));
+    ls().setItem(SES, "vos@ejemplo.com");
+    ss().setItem("santa-intro", "1");
+    load("#inicio");
+  });
+
+  // Lista de cuentas para entrar como cada una.
+  const box = document.getElementById("people"), who = document.getElementById("who");
   let last = "";
   function refresh() {
-    let st = null;
-    try { st = win().santaSecreto && win().santaSecreto.state(); } catch (e) {}
-    const ppl = st && st.pairs ? st.people : [];
-    const sig = ppl.map((p) => p.id + p.name).join("|");
+    const db = readDb(), cur = ls().getItem(SES) || "";
+    const users = Object.entries(db.users);
+    const sig = users.map(([e]) => e).join("|") + "#" + cur;
     if (sig === last) return;
     last = sig;
-    if (!ppl.length) {
-      box.innerHTML = '<p class="empty">Hacé el sorteo y acá aparece cada participante para ver lo que recibe.</p>';
-      return;
-    }
-    box.replaceChildren(...ppl.map((p) => {
+    who.textContent = cur ? "Sesión actual: " + (db.users[cur] ? db.users[cur].name : cur) : "Sin sesión iniciada";
+    if (!users.length) { box.innerHTML = '<p class="empty">Cargá el ejemplo o creá cuentas en la app y aparecen acá.</p>'; return; }
+    box.replaceChildren(...users.map(([email, u]) => {
       const b = document.createElement("button");
-      b.textContent = p.name;
-      b.addEventListener("click", () => {
-        let url = null;
-        try { url = win().santaSecreto.linkFor(p.id); } catch (e) {}
-        if (!url) return;
-        const hash = url.slice(url.indexOf("#"));
-        store((ls, ss) => ss.removeItem("santa-intro"));
-        frame.src = APP + "?t=" + Date.now() + hash;
-      });
+      b.textContent = u.name;
+      b.title = email;
+      if (email === cur) b.className = "on";
+      b.addEventListener("click", () => { ls().setItem(SES, email); ss().setItem("santa-intro", "1"); load("#inicio"); });
       return b;
     }));
   }
-  setInterval(refresh, 800);
-
-  load(APP);
+  setInterval(refresh, 700);
+  load();
 }
 </script>
 </body>

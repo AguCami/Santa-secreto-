@@ -1,0 +1,61 @@
+rules_version = '2';
+
+// Santa Secreto — reglas de seguridad.
+// - Cada participante solo puede leer SU asignación (a quién le regala).
+// - Solo puede editar su propia lista de deseos y marcar que ya vio su resultado.
+// - El organizador crea, re-sortea y borra; los mails tienen que estar verificados.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function myEmail() { return request.auth.token.email.lower(); }
+    function verified() { return signedIn() && request.auth.token.email_verified == true; }
+    function drawPath(id) { return /databases/$(database)/documents/sorteos/$(id); }
+
+    // Dueño del sorteo, mirando el estado antes o después de la escritura
+    // (así funciona también dentro del mismo lote que crea el sorteo).
+    function isOwner(id) {
+      return signedIn() && (
+        (exists(drawPath(id)) && get(drawPath(id)).data.ownerUid == request.auth.uid) ||
+        (existsAfter(drawPath(id)) && getAfter(drawPath(id)).data.ownerUid == request.auth.uid)
+      );
+    }
+    function isMember(id) {
+      return verified() && exists(drawPath(id)) && myEmail() in get(drawPath(id)).data.emails;
+    }
+
+    match /sorteos/{id} {
+      allow read: if signedIn() && (
+        resource.data.ownerUid == request.auth.uid ||
+        (verified() && myEmail() in resource.data.emails)
+      );
+      allow create: if verified()
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.emails is list
+        && request.resource.data.emails.size() >= 3
+        && request.resource.data.emails.size() <= 100;
+      allow update: if signedIn()
+        && resource.data.ownerUid == request.auth.uid
+        && request.resource.data.ownerUid == resource.data.ownerUid
+        && request.resource.data.emails == resource.data.emails;
+      allow delete: if signedIn() && resource.data.ownerUid == request.auth.uid;
+
+      match /participantes/{email} {
+        allow read: if isOwner(id) || isMember(id);
+        allow create, delete: if isOwner(id);
+        allow update: if isOwner(id) || (
+          isMember(id) && myEmail() == email &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['deseos', 'vistoEn']) &&
+          (!('deseos' in request.resource.data) || (request.resource.data.deseos is string && request.resource.data.deseos.size() <= 300))
+        );
+      }
+
+      match /asignaciones/{email} {
+        // Cada uno lee solo la suya. El organizador puede leerlas todas
+        // (la app solo las muestra si lo confirma explícitamente).
+        allow read: if (isMember(id) && myEmail() == email) || isOwner(id);
+        allow write: if isOwner(id);
+      }
+    }
+  }
+}

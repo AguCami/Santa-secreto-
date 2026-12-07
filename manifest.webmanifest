@@ -7,9 +7,14 @@
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#14213d",
-  "theme_color": "#14213d",
+  "background_color": "#2b1d16",
+  "theme_color": "#2b1d16",
   "icons": [
-    { "src": "https://d8j0ntlcm91z4.cloudfront.net/user_3HBPMQX539vO3FhGB3KdMYcXlnX/hf_20261204_162041_bdac045f-5164-414e-bc50-8b437446ebc5.png", "sizes": "1024x1024", "type": "image/png", "purpose": "any" }
+    {
+      "src": "assets/icono.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
   ]
 }
