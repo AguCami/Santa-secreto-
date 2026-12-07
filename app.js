@@ -597,7 +597,7 @@ async function renderMine(id) {
       $("#v-result").classList.remove("hidden");
       $("#my-wish-form").classList.remove("hidden");
       confetti();
-    }, 450);
+    }, 320);
     api.markSeen(id).catch(() => {});
   };
 }
@@ -613,7 +613,14 @@ $("#my-wish-form").addEventListener("submit", async (e) => {
 /* ================= Diálogo propio (en lugar de confirm/prompt) ================= */
 function ask({ title, body, ok = "Aceptar", cancel = "Cancelar", selectable = false, image = null }) {
   return new Promise((resolve) => {
-    const done = (v) => { wrap.remove(); resolve(v); };
+    let closed = false;
+    const done = (v) => {
+      if (closed) return;
+      closed = true;
+      resolve(v);
+      wrap.classList.add("closing");
+      setTimeout(() => wrap.remove(), 160);
+    };
     const okBtn = el("button", { className: "btn btn-primary", textContent: ok });
     okBtn.addEventListener("click", () => done(true));
     const acts = el("div", { className: "dlg-acts" });
