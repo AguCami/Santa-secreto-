@@ -145,8 +145,8 @@ let signUpMode = false;
 const AUTH_ERRORS = {
   "auth/invalid-credential": "Mail o contraseña incorrectos.",
   "auth/wrong-password": "Mail o contraseña incorrectos.",
-  "auth/user-not-found": "No hay una cuenta con ese mail. Tocá «Soy nuevo».",
-  "auth/email-already-in-use": "Ya hay una cuenta con ese mail. Tocá «Ya tengo cuenta».",
+  "auth/user-not-found": "No hay una cuenta con ese mail. Tocá «Registrate» abajo.",
+  "auth/email-already-in-use": "Ya hay una cuenta con ese mail. Tocá «Iniciá sesión» abajo.",
   "auth/weak-password": "La contraseña tiene que tener al menos 6 caracteres.",
   "auth/invalid-email": "Ese mail no parece válido.",
   "auth/too-many-requests": "Demasiados intentos. Esperá unos minutos.",
@@ -157,8 +157,10 @@ const authMsg = (e) => AUTH_ERRORS[e.code] || "No se pudo entrar. Probá de nuev
 
 function setTab(up) {
   signUpMode = up;
-  $("#tab-in").classList.toggle("active", !up); $("#tab-in").setAttribute("aria-selected", !up);
-  $("#tab-up").classList.toggle("active", up); $("#tab-up").setAttribute("aria-selected", up);
+  $("#auth-title").textContent = up ? "Crear cuenta" : "Iniciar sesión";
+  $("#auth-sub").textContent = up ? "Usá el mail con el que te van a sumar al sorteo." : "Entrá con el mail con el que te sumaron al sorteo.";
+  $("#auth-switch-q").textContent = up ? "¿Ya tenés cuenta?" : "¿No tenés cuenta?";
+  $("#auth-switch-btn").textContent = up ? "Iniciá sesión" : "Registrate";
   $("#lbl-name").classList.toggle("hidden", !up);
   $("#btn-forgot").classList.toggle("hidden", up);
   $("#auth-submit").textContent = up ? "Crear mi cuenta" : "Entrar";
@@ -182,8 +184,7 @@ async function applyRemember(email) {
   sessionStorage.setItem(JUST_IN_KEY, "1"); // sobrevive a la redirección de Google
   if (r) sessionStorage.setItem(OFFER_BIO_KEY, "1");
 }
-$("#tab-in").addEventListener("click", () => setTab(false));
-$("#tab-up").addEventListener("click", () => setTab(true));
+$("#auth-switch-btn").addEventListener("click", () => { setTab(!signUpMode); $(signUpMode ? "#a-name" : "#a-email").focus(); });
 
 $("#btn-google").addEventListener("click", async () => {
   try { await applyRemember(); await api.signInGoogle(); }

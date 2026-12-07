@@ -85,8 +85,8 @@
       <div class="auth-head">
         <p class="brand">Santa Secreto</p>
         <img src="assets/llave.webp" alt="" class="auth-img" />
-        <h2>Entrá con tu mail</h2>
-        <p class="lead small">Usá el mismo mail con el que te sumaron al sorteo.</p>
+        <h2 id="auth-title">Iniciar sesión</h2>
+        <p class="lead small" id="auth-sub">Entrá con el mail con el que te sumaron al sorteo.</p>
       </div>
 
       <button class="btn btn-google" id="btn-google">
@@ -95,10 +95,6 @@
       </button>
       <p class="divider" id="auth-divider"><span>o con mail y contraseña</span></p>
 
-      <div class="tabs" role="tablist">
-        <button role="tab" class="tab active" id="tab-in" aria-selected="true">Ya tengo cuenta</button>
-        <button role="tab" class="tab" id="tab-up" aria-selected="false">Soy nuevo</button>
-      </div>
       <form id="auth-form" class="card form" novalidate>
         <label id="lbl-name" class="hidden">Tu nombre
           <input id="a-name" type="text" autocomplete="name" autocapitalize="words" maxlength="30" />
@@ -114,6 +110,8 @@
         <button type="submit" class="btn btn-primary btn-big" id="auth-submit">Entrar</button>
         <button type="button" class="link-btn" id="btn-forgot">Me olvidé la contraseña</button>
       </form>
+      <p class="auth-switch"><span id="auth-switch-q">¿No tenés cuenta?</span>
+        <button type="button" class="link-btn inline" id="auth-switch-btn">Registrate</button></p>
     </div>
   </section>
 

@@ -316,9 +316,8 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--g
 .btn-google { width: 100%; background: #fff; color: #3c4043; border: 1.5px solid #dadce0; }
 .divider { display: flex; align-items: center; gap: .75rem; color: var(--muted); font-size: .85rem; font-weight: 700; margin: 1rem 0; }
 .divider::before, .divider::after { content: ""; flex: 1; height: 1px; background: var(--line); }
-.tabs { display: grid; grid-template-columns: 1fr 1fr; gap: .25rem; background: rgba(140,100,45,.14); border-radius: 999px; padding: .25rem; margin-bottom: .75rem; }
-.tab { font: inherit; font-weight: 800; font-size: .95rem; border: 0; border-radius: 999px; min-height: 44px; background: transparent; color: var(--muted); cursor: pointer; }
-.tab.active { background: #fffaf0; color: var(--ink); box-shadow: 0 2px 6px rgba(70,40,10,.12); }
+.auth-switch { text-align: center; color: var(--muted); font-size: .95rem; margin: 1.1rem 0 calc(1.5rem + var(--safe-b)); }
+.link-btn.inline { display: inline; margin: 0; min-height: 0; padding: .6rem .2rem; font-size: inherit; }
 #auth-form .btn-big { margin-top: .25rem; }
 
 /* Participantes con mail */
