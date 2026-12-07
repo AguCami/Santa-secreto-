@@ -146,7 +146,6 @@ body[data-view] .paper-veil { opacity: 1; }
   background: rgba(255, 250, 238, .82); color: var(--ink);
   border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow);
 }
-.foot { text-align: center; color: var(--muted); padding: 1.25rem 1rem calc(2rem + var(--safe-b)); font-size: .88rem; }
 
 /* ---------- Formulario ---------- */
 .form { padding: 1.2rem 1rem; }
@@ -304,7 +303,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--g
 /* Inicio con sesión */
 .hello { display: flex; align-items: center; justify-content: center; gap: .5rem; font-size: 1.15rem; margin: 0 0 .25rem; }
 .hello .ico { width: 2.4rem; height: 2.4rem; }
-.dash { padding-top: 0; }
+.dash { padding-top: 0; padding-bottom: calc(2rem + var(--safe-b)); }
 .sec-title { font-family: "Fraunces", serif; font-size: 1.3rem; color: var(--red); margin: 1.25rem 0 .6rem; display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
 .draw-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .6rem; }
 .draw-card {
