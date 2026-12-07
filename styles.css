@@ -139,7 +139,53 @@ body[data-view] .paper-veil { opacity: 1; }
 .link-back:active { background: rgba(140,100,45,.12); }
 
 /* ---------- Inicio (siempre con sesión) ---------- */
-.hero { padding: calc(2.5rem + var(--safe-t)) calc(1.5rem + var(--safe-r)) 0 calc(1.5rem + var(--safe-l)); text-align: center; }
+.hero { position: relative; padding: calc(4.25rem + var(--safe-t)) calc(1.5rem + var(--safe-r)) 0 calc(1.5rem + var(--safe-l)); text-align: center; }
+
+/* ---------- Avatar y perfil ---------- */
+.avatar {
+  display: grid; place-items: center; overflow: hidden; border-radius: 50%; flex: none;
+  background: var(--red); color: #fff8e8; font-family: "Fraunces", serif; font-weight: 800;
+  box-shadow: 0 0 0 2.5px #fffaf0, 0 0 0 4px var(--gold), var(--shadow);
+}
+.avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.avatar-sm { width: 42px; height: 42px; font-size: 1.2rem; }
+.avatar-lg { width: 112px; height: 112px; font-size: 3rem; }
+.avatar-btn {
+  position: absolute; top: calc(.75rem + var(--safe-t)); right: calc(.9rem + var(--safe-r));
+  background: none; border: 0; padding: 4px; border-radius: 50%; cursor: pointer; touch-action: manipulation;
+  transition: transform 140ms var(--ease-out);
+}
+.avatar-btn:active { transform: scale(.94); }
+.profile-head { text-align: center; margin: 1.25rem 0 1rem; }
+.profile-head h2 { margin: .8rem 0 0; }
+.p-email { margin: .1rem 0 0; color: var(--muted); overflow-wrap: anywhere; }
+.avatar-edit { position: relative; display: inline-block; margin: 0; cursor: pointer; border-radius: 50%; transition: transform 140ms var(--ease-out); }
+.avatar-edit:active { transform: scale(.97); }
+.avatar-cam {
+  position: absolute; right: -2px; bottom: -2px; width: 38px; height: 38px; border-radius: 50%;
+  display: grid; place-items: center; background: var(--pine); color: #fff; box-shadow: 0 0 0 3px #fffaf0;
+}
+.avatar-cam svg, .p-upload svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
+.p-card { padding: 1rem; margin-bottom: .9rem; }
+.p-sub { font-family: "Fraunces", serif; font-size: 1.1rem; color: var(--red); margin: 0 0 .7rem; }
+.p-data { margin: 0; display: grid; gap: .55rem; }
+.p-data div { display: flex; justify-content: space-between; gap: 1rem; align-items: baseline; border-bottom: 1px solid var(--line); padding-bottom: .55rem; }
+.p-data div:last-child { border-bottom: 0; padding-bottom: 0; }
+.p-data dt { color: var(--muted); font-weight: 700; flex: none; }
+.p-data dd { margin: 0; font-weight: 800; text-align: right; overflow-wrap: anywhere; min-width: 0; }
+.avatar-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: .6rem; margin-bottom: .9rem; }
+.avatar-opt {
+  aspect-ratio: 1; padding: 0; border: 0; border-radius: 50%; overflow: hidden; cursor: pointer; background: #f1e3c3;
+  box-shadow: 0 0 0 1.5px var(--line); touch-action: manipulation;
+  transition: transform 140ms var(--ease-out), box-shadow 160ms var(--ease-out);
+}
+.avatar-opt img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.avatar-opt:active { transform: scale(.94); }
+.avatar-opt.on { box-shadow: 0 0 0 3px #fffaf0, 0 0 0 5.5px var(--pine); }
+.p-upload { width: 100%; margin: 0; }
+.p-row { width: 100%; justify-content: flex-start; margin: 0; }
+.btn-logout { width: 100%; margin: .4rem 0 calc(2rem + var(--safe-b)); background: transparent; color: var(--red); border: 1.5px solid rgba(163,32,47,.35); }
+.btn-logout:active { background: rgba(163,32,47,.08); }
 .hero-actions { display: grid; gap: .6rem; margin-top: 1rem; }
 .hero-actions .btn { width: 100%; }
 .card {
@@ -374,8 +420,6 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--g
 /* Recordarme y huella */
 .check { display: flex; align-items: center; gap: .6rem; font-weight: 700; margin: .1rem 0 .4rem; cursor: pointer; min-height: 44px; }
 .check input { width: 22px; height: 22px; min-height: 0; margin: 0; padding: 0; accent-color: var(--pine); flex: none; -webkit-appearance: auto; appearance: auto; border: 0; box-shadow: none; }
-.account-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem; }
-.account-actions .btn { margin: 0; }
 .fp { width: 1.3em; height: 1.3em; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; flex: none; }
 #view-bloqueo .brand { margin-bottom: .75rem; }
 #view-bloqueo .error { margin-top: 1rem; }

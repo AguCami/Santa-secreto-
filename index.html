@@ -41,6 +41,9 @@
   <!-- ===== INICIO ===== -->
   <section id="view-home" class="view hidden">
     <header class="hero">
+      <button class="avatar-btn" data-go="perfil" aria-label="Tu perfil">
+        <span class="avatar avatar-sm" id="home-avatar"></span>
+      </button>
       <h1 class="sr-only">Santa Secreto</h1>
       <div class="hero-text">
         <!-- con sesión -->
@@ -67,13 +70,6 @@
         <h2 class="sec-title">Sorteos que organizás</h2>
         <ul id="org-draws" class="draw-list"></ul>
       </section>
-      <div class="account-actions">
-        <button class="btn btn-ghost btn-small hidden" id="btn-bio">
-          <svg class="fp" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 11v3a8 8 0 0 1-1.2 4.2M8.6 6.1A6 6 0 0 1 18 11v1.5M6 11a6 6 0 0 1 .7-2.8M6 15a19 19 0 0 0 .4-4M9 11a3 3 0 0 1 6 0v1a14 14 0 0 1-1 5.4M15.6 20.5c.6-1.2 1-2.4 1.2-3.7"/></svg>
-          <span id="btn-bio-txt">Entrar con huella</span>
-        </button>
-        <button class="btn btn-ghost btn-small" id="btn-logout">Salir de la cuenta</button>
-      </div>
     </div>
 
   </section>
@@ -110,6 +106,57 @@
       </form>
       <p class="auth-switch"><span id="auth-switch-q">¿No tenés cuenta?</span>
         <button type="button" class="link-btn inline" id="auth-switch-btn">Registrate</button></p>
+    </div>
+  </section>
+
+  <!-- ===== PERFIL ===== -->
+  <section id="view-perfil" class="view hidden">
+    <nav class="topbar">
+      <button class="link-back" data-go="inicio" aria-label="Volver al inicio">←</button>
+      <span class="topbar-title">Tu perfil</span>
+    </nav>
+    <div class="container narrow">
+      <div class="profile-head">
+        <label class="avatar-edit" aria-label="Cambiar foto desde el celular">
+          <span class="avatar avatar-lg" id="p-avatar"></span>
+          <span class="avatar-cam" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+          </span>
+          <input type="file" id="p-file" accept="image/*" class="sr-only" />
+        </label>
+        <h2 id="p-name"></h2>
+        <p class="p-email" id="p-email"></p>
+      </div>
+
+      <section class="card p-card">
+        <h3 class="p-sub">Tus datos</h3>
+        <dl class="p-data">
+          <div><dt>Nombre</dt><dd id="p-data-name"></dd></div>
+          <div><dt>Mail</dt><dd id="p-data-email"></dd></div>
+          <div><dt>Participás en</dt><dd id="p-data-in">—</dd></div>
+          <div><dt>Organizás</dt><dd id="p-data-org">—</dd></div>
+        </dl>
+      </section>
+
+      <section class="card p-card">
+        <h3 class="p-sub">Elegí tu foto</h3>
+        <div class="avatar-grid" id="avatar-grid" role="radiogroup" aria-label="Fotos predeterminadas"></div>
+        <label class="btn btn-ghost p-upload">
+          <svg class="fp" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+          Subir una foto tuya
+          <input type="file" id="p-file2" accept="image/*" class="sr-only" />
+        </label>
+      </section>
+
+      <section class="card p-card" id="p-bio-card">
+        <h3 class="p-sub">Seguridad</h3>
+        <button class="btn btn-ghost p-row" id="btn-bio">
+          <svg class="fp" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 11v3a8 8 0 0 1-1.2 4.2M8.6 6.1A6 6 0 0 1 18 11v1.5M6 11a6 6 0 0 1 .7-2.8M6 15a19 19 0 0 0 .4-4M9 11a3 3 0 0 1 6 0v1a14 14 0 0 1-1 5.4M15.6 20.5c.6-1.2 1-2.4 1.2-3.7"/></svg>
+          <span id="btn-bio-txt">Entrar con huella</span>
+        </button>
+      </section>
+
+      <button class="btn btn-logout" id="btn-logout">Cerrar sesión</button>
     </div>
   </section>
 

@@ -70,6 +70,14 @@ export function createDemoBackend() {
     async setRemember(r) { remember = r; const u = current(); if (u) saveSession(u.email); },
     async signOut() { localStorage.removeItem(SESSION_KEY); sessionStorage.removeItem(SESSION_KEY); listener(null); },
 
+    async getProfile() { await wait(); return { foto: read().users[me().email].foto || "" }; },
+    async saveProfile({ foto }) {
+      await wait();
+      const db = read();
+      db.users[me().email].foto = foto;
+      write(db);
+    },
+
     async listMine() {
       await wait();
       const db = read(), u = me();

@@ -45,6 +45,7 @@ async function boot() {
     document.body.dataset.auth = u ? "in" : "out";
     // Recién entró con su contraseña o Google: no le pedimos la huella en esta sesión.
     if (u && sessionStorage.getItem(JUST_IN_KEY)) { sessionStorage.setItem(UNLOCK_KEY, u.uid); sessionStorage.removeItem(JUST_IN_KEY); }
+    if (u) loadFoto(); else foto = "";
     ready = true;
     route();
   });
@@ -88,6 +89,7 @@ async function route() {
     if (name === "inicio") return await renderHome();
     if (name === "entrar") return renderAuth();
     if (name === "verificar") return renderVerify();
+    if (name === "perfil") return await renderProfile();
     if (name === "nuevo") return renderSetup();
     if (name === "org" && id) return await renderOrg(id);
     if (name === "ver" && id) return await renderMine(id);
@@ -108,12 +110,13 @@ function fmtDate(iso, long = true) {
 
 async function renderHome() {
   show("inicio");
-  renderBioButton();
+  paintAvatars();
   offerBio();
 
   $("#home-name").textContent = user.name;
   $("#home-email").textContent = user.email;
   const { organized, participating } = await api.listMine();
+  counts = { org: organized.length, in: participating.length };
   const byDate = (a, b) => (a.fecha || "9").localeCompare(b.fecha || "9");
 
   $("#my-draws").replaceChildren(...participating.sort(byDate).map((d) =>
@@ -138,7 +141,13 @@ async function renderHome() {
         el("span", { className: "draw-go", textContent: "Administrar ›" })))
   ));
 }
-$("#btn-logout").addEventListener("click", async () => { sessionStorage.removeItem(UNLOCK_KEY); await api.signOut(); go("entrar"); });
+$("#btn-logout").addEventListener("click", async () => {
+  if (!await ask({ title: "¿Cerrar sesión?", body: "Para volver a entrar vas a necesitar tu mail y contraseña (o Google).", ok: "Cerrar sesión", cancel: "Cancelar" })) return;
+  sessionStorage.removeItem(UNLOCK_KEY);
+  counts = null;
+  await api.signOut();
+  go("entrar");
+});
 
 /* ================= Entrar / crear cuenta ================= */
 let signUpMode = false;
@@ -217,6 +226,107 @@ $("#btn-forgot").addEventListener("click", async () => {
   await ask({ title: "Revisá tu mail", body: `Si hay una cuenta con ${email}, te llega un link para crear una contraseña nueva.`, ok: "Entendido", cancel: null, image: "assets/sobre.webp" });
 });
 
+/* ================= Perfil y foto =================
+   La foto es "preset:<nombre>" (avatares de la app) o una imagen chica (data URL).
+   Se guarda en el perfil de la cuenta y queda en caché en el celular para mostrarse al instante. */
+const AVATARS = [
+  ["reno", "Reno"], ["muneco", "Muñeco de nieve"], ["pinguino", "Pingüino"], ["oso", "Oso polar"],
+  ["galleta", "Galletita de jengibre"], ["duende", "Duende"], ["zorro", "Zorro"], ["gato", "Gato"],
+];
+const fotoKey = (uid) => "santa-foto:" + uid;
+let foto = "";
+let counts = null;
+const fotoSrc = (f) => !f ? "" : f.startsWith("preset:") ? `assets/avatares/${f.slice(7)}.webp` : f;
+
+function paintAvatar(node) {
+  if (!user) return;
+  const src = fotoSrc(foto);
+  node.replaceChildren(src
+    ? el("img", { src, alt: "" })
+    : el("span", { className: "avatar-initial", textContent: (user.name || "?").trim().charAt(0).toUpperCase() }));
+}
+function paintAvatars() { document.querySelectorAll("#home-avatar, #p-avatar").forEach(paintAvatar); }
+
+async function loadFoto() {
+  const uid = user.uid;
+  foto = localStorage.getItem(fotoKey(uid)) || "";
+  paintAvatars();
+  if (!user.verified) return;
+  try {
+    const remote = (await api.getProfile()).foto || "";
+    if (user && user.uid === uid && remote && remote !== foto) {
+      foto = remote;
+      localStorage.setItem(fotoKey(uid), foto);
+      paintAvatars(); renderAvatarGrid();
+    }
+  } catch (e) { console.warn("perfil:", e); }
+}
+
+async function setFoto(f) {
+  foto = f;
+  try { localStorage.setItem(fotoKey(user.uid), f); } catch {}
+  paintAvatars(); renderAvatarGrid();
+  vibrate(10);
+  try { await api.saveProfile({ foto: f }); toast("¡Foto actualizada!"); }
+  catch (e) { console.warn(e); toast("Se guardó solo en este celular"); }
+}
+
+// Recorta al centro y achica la foto a 256×256 para que pese poco.
+function resizePhoto(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const im = new Image();
+    im.onload = () => {
+      const side = Math.min(im.naturalWidth, im.naturalHeight);
+      const c = Object.assign(document.createElement("canvas"), { width: 256, height: 256 });
+      c.getContext("2d").drawImage(im, (im.naturalWidth - side) / 2, (im.naturalHeight - side) / 2, side, side, 0, 0, 256, 256);
+      URL.revokeObjectURL(url);
+      resolve(c.toDataURL("image/jpeg", 0.82));
+    };
+    im.onerror = () => { URL.revokeObjectURL(url); reject(new Error("imagen")); };
+    im.src = url;
+  });
+}
+document.querySelectorAll("#p-file, #p-file2").forEach((input) => input.addEventListener("change", async () => {
+  const file = input.files && input.files[0];
+  input.value = "";
+  if (!file) return;
+  try { await setFoto(await resizePhoto(file)); }
+  catch { toast("No se pudo usar esa imagen"); }
+}));
+
+function renderAvatarGrid() {
+  const grid = $("#avatar-grid");
+  grid.replaceChildren(...AVATARS.map(([id, label]) => {
+    const on = foto === "preset:" + id;
+    const b = el("button", { className: "avatar-opt" + (on ? " on" : ""), type: "button", title: label },
+      el("img", { src: `assets/avatares/${id}.webp`, alt: label, loading: "lazy" }));
+    b.setAttribute("role", "radio");
+    b.setAttribute("aria-checked", on);
+    b.addEventListener("click", () => { if (!on) setFoto("preset:" + id); });
+    return b;
+  }));
+}
+
+async function renderProfile() {
+  show("perfil");
+  $("#p-name").textContent = user.name;
+  $("#p-email").textContent = user.email;
+  $("#p-data-name").textContent = user.name;
+  $("#p-data-email").textContent = user.email;
+  paintAvatars(); renderAvatarGrid(); renderBioButton();
+  const fill = () => {
+    $("#p-data-in").textContent = counts.in === 1 ? "1 sorteo" : `${counts.in} sorteos`;
+    $("#p-data-org").textContent = counts.org === 1 ? "1 sorteo" : `${counts.org} sorteos`;
+  };
+  if (counts) fill();
+  try {
+    const { organized, participating } = await api.listMine();
+    counts = { org: organized.length, in: participating.length };
+    fill();
+  } catch (e) { console.warn(e); }
+}
+
 /* ================= Huella (WebAuthn) =================
    Con «Recordarme», la sesión queda guardada en el celular. Si además se activa la
    huella, al abrir la app se pide la huella (o el bloqueo de pantalla) del propio
@@ -290,8 +400,7 @@ $("#btn-lock-other").addEventListener("click", async () => {
 });
 
 function renderBioButton() {
-  const b = $("#btn-bio");
-  b.classList.toggle("hidden", !bioAvailable);
+  $("#p-bio-card").classList.toggle("hidden", !bioAvailable);
   $("#btn-bio-txt").textContent = bioId() ? "Desactivar huella" : "Entrar con huella";
 }
 $("#btn-bio").addEventListener("click", async () => {

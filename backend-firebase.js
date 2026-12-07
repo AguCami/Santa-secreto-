@@ -80,6 +80,16 @@ export async function createFirebaseBackend(config) {
     async setRemember(r) { await A.setPersistence(auth, r ? A.browserLocalPersistence : A.browserSessionPersistence); },
     async signOut() { await A.signOut(auth); },
 
+    // Perfil: la foto se guarda en usuarios/{uid} (solo la ve y la cambia su dueño).
+    // Es un texto: "preset:<nombre>" para los avatares de la app, o una imagen chica en data URL.
+    async getProfile() {
+      const snap = await F.getDoc(doc(db, "usuarios", me().uid));
+      return snap.exists() ? snap.data() : {};
+    },
+    async saveProfile({ foto }) {
+      await F.setDoc(doc(db, "usuarios", me().uid), { foto, actualizado: Date.now() });
+    },
+
     async listMine() {
       const u = me();
       const col = collection(db, "sorteos");

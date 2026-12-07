@@ -24,6 +24,15 @@ service cloud.firestore {
       return verified() && exists(drawPath(id)) && myEmail() in get(drawPath(id)).data.emails;
     }
 
+    // Perfil de cada persona (foto). Solo lo lee y lo cambia su dueño.
+    match /usuarios/{uid} {
+      allow read, delete: if signedIn() && request.auth.uid == uid;
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['foto', 'actualizado'])
+        && request.resource.data.foto is string
+        && request.resource.data.foto.size() < 200000;
+    }
+
     match /sorteos/{id} {
       allow read: if signedIn() && (
         resource.data.ownerUid == request.auth.uid ||
