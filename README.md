@@ -9,6 +9,9 @@ Web app para organizar el **amigo invisible / Santa Secreto** con familia y amig
   la app le muestra **solo a quién le tiene que regalar**, con la lista de deseos de esa persona.
 - Cada uno puede escribir su propia lista de deseos para su Santa secreto.
 - Quien organiza ve quién ya entró a mirar su resultado, sin ver los resultados (salvo que los pida).
+- Después del intro se entra directo a **iniciar sesión o crear cuenta**. Con **«Recordarme en este celular»**
+  la sesión queda guardada, y se puede activar **entrar con huella** (o cara / PIN del celular, vía WebAuthn):
+  al abrir la app pide la huella en lugar de la contraseña. La huella nunca sale del teléfono.
 
 ## Cómo funciona
 

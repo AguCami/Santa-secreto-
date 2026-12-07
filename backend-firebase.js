@@ -76,6 +76,8 @@ export async function createFirebaseBackend(config) {
       return toUser(auth.currentUser);
     },
 
+    // «Recordarme»: la sesión sobrevive al cerrar el navegador (local) o no (session).
+    async setRemember(r) { await A.setPersistence(auth, r ? A.browserLocalPersistence : A.browserSessionPersistence); },
     async signOut() { await A.signOut(auth); },
 
     async listMine() {

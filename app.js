@@ -39,9 +39,12 @@ async function boot() {
     $("#btn-google").classList.add("hidden");
     $("#auth-divider").classList.add("hidden");
   }
+  await bioReady;
   api.onUser((u) => {
     user = u;
     document.body.dataset.auth = u ? "in" : "out";
+    // Recién entró con su contraseña o Google: no le pedimos la huella en esta sesión.
+    if (u && sessionStorage.getItem(JUST_IN_KEY)) { sessionStorage.setItem(UNLOCK_KEY, u.uid); sessionStorage.removeItem(JUST_IN_KEY); }
     ready = true;
     route();
   });
@@ -67,10 +70,14 @@ function loading(msg = "Cargando…") { $("#loading-msg").textContent = msg; sho
 async function route() {
   if (!ready) return loading();
   const [name, id] = (location.hash.slice(1) || "inicio").split("/");
-  const needsUser = !["inicio", "entrar"].includes(name);
-
-  if (needsUser && !user) { sessionStorage.setItem("santa-despues", location.hash); return go("entrar"); }
+  // Sin sesión, después del intro se va directo a entrar o crear cuenta.
+  if (!user && name !== "entrar") {
+    if (name !== "inicio") sessionStorage.setItem("santa-despues", location.hash);
+    return go("entrar");
+  }
   if (user && !user.verified && name !== "verificar") return go("verificar");
+  // Sesión recordada con huella activada: primero hay que desbloquear.
+  if (user && user.verified && bioLocked()) return renderLock();
   if (user && user.verified && (name === "entrar" || name === "verificar")) {
     const next = sessionStorage.getItem("santa-despues");
     sessionStorage.removeItem("santa-despues");
@@ -101,11 +108,8 @@ function fmtDate(iso, long = true) {
 
 async function renderHome() {
   show("inicio");
-  $("#home-out").classList.toggle("hidden", !!user);
-  $("#home-in").classList.toggle("hidden", !user);
-  $("#home-dash").classList.toggle("hidden", !user);
-  $("#home-steps").classList.toggle("hidden", !!user);
-  if (!user) return;
+  renderBioButton();
+  offerBio();
 
   $("#home-name").textContent = user.name;
   $("#home-email").textContent = user.email;
@@ -134,7 +138,7 @@ async function renderHome() {
         el("span", { className: "draw-go", textContent: "Administrar ›" })))
   ));
 }
-$("#btn-logout").addEventListener("click", async () => { await api.signOut(); go("inicio"); });
+$("#btn-logout").addEventListener("click", async () => { sessionStorage.removeItem(UNLOCK_KEY); await api.signOut(); go("entrar"); });
 
 /* ================= Entrar / crear cuenta ================= */
 let signUpMode = false;
@@ -161,12 +165,29 @@ function setTab(up) {
   $("#a-pass").autocomplete = up ? "new-password" : "current-password";
   $("#auth-error").textContent = "";
 }
-function renderAuth() { show("entrar"); setTab(false); }
+function renderAuth() {
+  show("entrar");
+  setTab(false);
+  const last = localStorage.getItem(LAST_EMAIL_KEY);
+  if (last && !$("#a-email").value) $("#a-email").value = last;
+  $("#a-remember").checked = localStorage.getItem(REMEMBER_KEY) !== "0";
+}
+// Guarda la preferencia de «Recordarme» antes de iniciar sesión.
+async function applyRemember(email) {
+  const r = $("#a-remember").checked;
+  localStorage.setItem(REMEMBER_KEY, r ? "1" : "0");
+  if (r && email) localStorage.setItem(LAST_EMAIL_KEY, email);
+  if (!r) localStorage.removeItem(LAST_EMAIL_KEY);
+  try { await api.setRemember(r); } catch (e) { console.warn(e); }
+  sessionStorage.setItem(JUST_IN_KEY, "1"); // sobrevive a la redirección de Google
+  if (r) sessionStorage.setItem(OFFER_BIO_KEY, "1");
+}
 $("#tab-in").addEventListener("click", () => setTab(false));
 $("#tab-up").addEventListener("click", () => setTab(true));
 
 $("#btn-google").addEventListener("click", async () => {
-  try { await api.signInGoogle(); } catch (e) { $("#auth-error").textContent = authMsg(e); }
+  try { await applyRemember(); await api.signInGoogle(); }
+  catch (e) { sessionStorage.removeItem(JUST_IN_KEY); $("#auth-error").textContent = authMsg(e); }
 });
 
 $("#auth-form").addEventListener("submit", async (e) => {
@@ -181,10 +202,11 @@ $("#auth-form").addEventListener("submit", async (e) => {
   err.textContent = "";
   const btn = $("#auth-submit"); btn.disabled = true;
   try {
+    await applyRemember(email);
     if (signUpMode) await api.signUp(name, email, pass);
     else await api.signIn(email, pass);
     $("#a-pass").value = "";
-  } catch (ex) { err.textContent = authMsg(ex); }
+  } catch (ex) { sessionStorage.removeItem(JUST_IN_KEY); err.textContent = authMsg(ex); }
   finally { btn.disabled = false; }
 });
 
@@ -194,6 +216,110 @@ $("#btn-forgot").addEventListener("click", async () => {
   try { await api.resetPassword(email); } catch {}
   await ask({ title: "Revisá tu mail", body: `Si hay una cuenta con ${email}, te llega un link para crear una contraseña nueva.`, ok: "Entendido", cancel: null, image: "assets/sobre.webp" });
 });
+
+/* ================= Huella (WebAuthn) =================
+   Con «Recordarme», la sesión queda guardada en el celular. Si además se activa la
+   huella, al abrir la app se pide la huella (o el bloqueo de pantalla) del propio
+   celular antes de mostrar nada. La huella nunca sale del teléfono: el navegador
+   solo confirma que la persona la validó. */
+const REMEMBER_KEY = "santa-recordar";
+const LAST_EMAIL_KEY = "santa-ultimo-mail";
+const OFFER_BIO_KEY = "santa-ofrecer-huella";
+const UNLOCK_KEY = "santa-desbloqueado";
+const bioKey = (uid) => "santa-huella:" + uid;
+const bioNoKey = (uid) => "santa-huella-no:" + uid;
+const JUST_IN_KEY = "santa-recien";
+let bioAvailable = false;
+const bioReady = (async () => {
+  try {
+    bioAvailable = !!window.PublicKeyCredential &&
+      await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
+  } catch { bioAvailable = false; }
+})();
+const toB64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)));
+const fromB64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+const bioId = () => user && localStorage.getItem(bioKey(user.uid));
+const bioLocked = () => bioAvailable && !!bioId() && sessionStorage.getItem(UNLOCK_KEY) !== user.uid;
+const randomBytes = () => crypto.getRandomValues(new Uint8Array(32));
+
+async function bioEnroll() {
+  const cred = await navigator.credentials.create({ publicKey: {
+    rp: { name: "Santa Secreto" },
+    user: { id: new TextEncoder().encode(user.uid).slice(0, 64), name: user.email, displayName: user.name },
+    challenge: randomBytes(),
+    pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }],
+    authenticatorSelection: { authenticatorAttachment: "platform", userVerification: "required", residentKey: "discouraged" },
+    attestation: "none",
+    timeout: 60000,
+  } });
+  localStorage.setItem(bioKey(user.uid), toB64(cred.rawId));
+  localStorage.removeItem(bioNoKey(user.uid));
+  sessionStorage.setItem(UNLOCK_KEY, user.uid);
+  // La huella solo sirve si la sesión queda guardada en este celular.
+  localStorage.setItem(REMEMBER_KEY, "1");
+  try { await api.setRemember(true); } catch (e) { console.warn(e); }
+}
+async function bioVerify() {
+  const a = await navigator.credentials.get({ publicKey: {
+    challenge: randomBytes(),
+    allowCredentials: [{ type: "public-key", id: fromB64(bioId()), transports: ["internal"] }],
+    userVerification: "required",
+    timeout: 60000,
+  } });
+  // Bit UV de authenticatorData: el celular verificó a la persona (huella, cara o PIN).
+  if (!(new Uint8Array(a.response.authenticatorData)[32] & 4)) throw new Error("sin verificación");
+  sessionStorage.setItem(UNLOCK_KEY, user.uid);
+}
+const bioErrMsg = (e) => e && e.name === "NotAllowedError"
+  ? "No se pudo validar. Probá de nuevo."
+  : "Este navegador no permite usar la huella acá.";
+
+function renderLock() {
+  show("bloqueo");
+  $("#lock-name").textContent = user.name;
+  $("#lock-error").textContent = "";
+}
+$("#btn-unlock").addEventListener("click", async () => {
+  try { await bioVerify(); vibrate(15); route(); }
+  catch (e) { $("#lock-error").textContent = bioErrMsg(e); }
+});
+$("#btn-lock-other").addEventListener("click", async () => {
+  sessionStorage.removeItem(UNLOCK_KEY);
+  await api.signOut();
+  go("entrar");
+});
+
+function renderBioButton() {
+  const b = $("#btn-bio");
+  b.classList.toggle("hidden", !bioAvailable);
+  $("#btn-bio-txt").textContent = bioId() ? "Desactivar huella" : "Entrar con huella";
+}
+$("#btn-bio").addEventListener("click", async () => {
+  if (bioId()) {
+    localStorage.removeItem(bioKey(user.uid));
+    localStorage.setItem(bioNoKey(user.uid), "1");
+    toast("Listo, ya no se pide la huella");
+  } else {
+    try { await bioEnroll(); toast("¡Listo! La próxima vez entrás con tu huella"); }
+    catch (e) { toast(bioErrMsg(e)); }
+  }
+  renderBioButton();
+});
+// Después de entrar con «Recordarme», ofrece activar la huella una sola vez.
+async function offerBio() {
+  if (!sessionStorage.getItem(OFFER_BIO_KEY)) return;
+  sessionStorage.removeItem(OFFER_BIO_KEY);
+  if (!bioAvailable || bioId() || localStorage.getItem(bioNoKey(user.uid))) return;
+  const ok = await ask({
+    title: "¿Entrar con tu huella?",
+    body: "La próxima vez que abras la app en este celular, entrás con tu huella sin escribir la contraseña.",
+    ok: "Sí, activar", cancel: "Ahora no", image: "assets/llave.webp",
+  });
+  if (!ok) { localStorage.setItem(bioNoKey(user.uid), "1"); return; }
+  try { await bioEnroll(); toast("¡Listo! La próxima vez entrás con tu huella"); }
+  catch (e) { toast(bioErrMsg(e)); }
+  renderBioButton();
+}
 
 /* ================= Verificar mail ================= */
 function renderVerify() { show("verificar"); $("#verify-email").textContent = user.email; }
@@ -590,8 +716,6 @@ document.addEventListener("focusin", (e) => { if (e.target.matches("input, texta
 document.addEventListener("focusout", () => {
   setTimeout(() => { if (!document.activeElement.matches("input, textarea")) bar.classList.remove("hidden"); }, 50);
 });
-// En el inicio, al desplazar, la carta se aclara para que el texto no pise el título.
-addEventListener("scroll", () => document.body.classList.toggle("scrolled", scrollY > 40), { passive: true });
 // Si una imagen no carga, se oculta sin romper el diseño.
 document.addEventListener("error", (e) => { if (e.target.tagName === "IMG") e.target.style.visibility = "hidden"; }, true);
 

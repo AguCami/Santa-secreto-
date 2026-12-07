@@ -91,6 +91,15 @@ Estos datos **no son secretos**: pueden estar en el repo público. La seguridad 
 
 ---
 
+## Recordarme y huella
+
+- **Recordarme en este celular** (activado por defecto) guarda la sesión aunque se cierre el navegador.
+  Si se desmarca, la sesión dura solo mientras la pestaña esté abierta.
+- Con la sesión recordada, la app ofrece **entrar con huella**. Usa el lector del propio celular (WebAuthn):
+  no hay que configurar nada en Firebase, y la huella nunca se envía a ningún lado. Funciona en sitios con
+  `https://` (GitHub Pages lo es) en Android con Chrome y en iPhone con Safari.
+- Se puede desactivar desde el inicio con «Desactivar huella».
+
 ## Límites del plan gratuito
 
 - **Firestore**: 50.000 lecturas y 20.000 escrituras por día. Un sorteo de 20 personas usa unas pocas cientos.

@@ -16,8 +16,14 @@ const fail = (code) => { const e = new Error(code); e.code = code; throw e; };
 
 export function createDemoBackend() {
   let listener = () => {};
+  let remember = true;
+  // Con «Recordarme» la sesión queda en localStorage; si no, solo dura mientras la pestaña esté abierta.
+  const saveSession = (email) => {
+    sessionStorage.removeItem(SESSION_KEY); localStorage.removeItem(SESSION_KEY);
+    (remember ? localStorage : sessionStorage).setItem(SESSION_KEY, email);
+  };
   const current = () => {
-    const email = localStorage.getItem(SESSION_KEY);
+    const email = sessionStorage.getItem(SESSION_KEY) || localStorage.getItem(SESSION_KEY);
     const u = email && read().users[email];
     return u ? { uid: u.uid, email, name: u.name, verified: true } : null;
   };
@@ -43,7 +49,7 @@ export function createDemoBackend() {
       const u = read().users[email];
       if (!u) fail("auth/invalid-credential");
       if (u.pass !== pass) fail("auth/invalid-credential");
-      localStorage.setItem(SESSION_KEY, email);
+      saveSession(email);
       listener(current());
     },
 
@@ -54,14 +60,15 @@ export function createDemoBackend() {
       if (pass.length < 6) fail("auth/weak-password");
       db.users[email] = { uid: uid(), name, pass };
       write(db);
-      localStorage.setItem(SESSION_KEY, email);
+      saveSession(email);
       listener(current());
     },
 
     async resetPassword() { await wait(); },
     async resendVerification() { await wait(); },
     async refreshUser() { return current(); },
-    async signOut() { localStorage.removeItem(SESSION_KEY); listener(null); },
+    async setRemember(r) { remember = r; const u = current(); if (u) saveSession(u.email); },
+    async signOut() { localStorage.removeItem(SESSION_KEY); sessionStorage.removeItem(SESSION_KEY); listener(null); },
 
     async listMine() {
       await wait();

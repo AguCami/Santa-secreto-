@@ -43,15 +43,8 @@
     <header class="hero">
       <h1 class="sr-only">Santa Secreto</h1>
       <div class="hero-text">
-        <!-- sin sesión -->
-        <div id="home-out">
-          <p class="lead">Cada uno entra con su mail y descubre a quién le regala. ¡Ni el que organiza lo sabe!</p>
-          <div class="hero-actions">
-            <button class="btn btn-primary" data-go="entrar">Entrar</button>
-          </div>
-        </div>
         <!-- con sesión -->
-        <div id="home-in" class="hidden">
+        <div id="home-in">
           <p class="brand">Santa Secreto</p>
           <p class="hello"><img src="assets/guante.webp" alt="" class="ico ico-lg" /> <span>Hola, <strong id="home-name"></strong></span></p>
           <div class="hero-actions">
@@ -61,7 +54,7 @@
       </div>
     </header>
 
-    <div id="home-dash" class="container dash hidden">
+    <div id="home-dash" class="container dash">
       <section>
         <h2 class="sec-title">Te toca regalar</h2>
         <ul id="my-draws" class="draw-list"></ul>
@@ -74,37 +67,23 @@
         <h2 class="sec-title">Sorteos que organizás</h2>
         <ul id="org-draws" class="draw-list"></ul>
       </section>
-      <button class="btn btn-ghost btn-small" id="btn-logout">Salir de la cuenta</button>
+      <div class="account-actions">
+        <button class="btn btn-ghost btn-small hidden" id="btn-bio">
+          <svg class="fp" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 11v3a8 8 0 0 1-1.2 4.2M8.6 6.1A6 6 0 0 1 18 11v1.5M6 11a6 6 0 0 1 .7-2.8M6 15a19 19 0 0 0 .4-4M9 11a3 3 0 0 1 6 0v1a14 14 0 0 1-1 5.4M15.6 20.5c.6-1.2 1-2.4 1.2-3.7"/></svg>
+          <span id="btn-bio-txt">Entrar con huella</span>
+        </button>
+        <button class="btn btn-ghost btn-small" id="btn-logout">Salir de la cuenta</button>
+      </div>
     </div>
 
-    <ol id="home-steps" class="steps">
-      <li class="card step">
-        <img src="assets/sorteo.webp" alt="" loading="lazy" />
-        <h3>1 · Sumá a todos</h3>
-        <p>Nombre y mail de cada uno, presupuesto y fecha del intercambio.</p>
-      </li>
-      <li class="card step">
-        <img src="assets/regalo.webp" alt="" loading="lazy" />
-        <h3>2 · Sorteá</h3>
-        <p>Evitá parejas o hermanos que no quieran regalarse entre sí.</p>
-      </li>
-      <li class="card step">
-        <img src="assets/duende.webp" alt="" loading="lazy" />
-        <h3>3 · Cada uno entra</h3>
-        <p>Con su mail ve a quién le regala y escribe su lista de deseos.</p>
-      </li>
-    </ol>
     <footer class="foot">Hecho para jugar en familia y con amigos.</footer>
   </section>
 
   <!-- ===== ENTRAR ===== -->
   <section id="view-entrar" class="view hidden">
-    <nav class="topbar">
-      <button class="link-back" data-go="inicio" aria-label="Volver al inicio">←</button>
-      <span class="topbar-title">Entrar</span>
-    </nav>
-    <div class="container narrow">
+    <div class="container narrow pad-top">
       <div class="auth-head">
+        <p class="brand">Santa Secreto</p>
         <img src="assets/llave.webp" alt="" class="auth-img" />
         <h2>Entrá con tu mail</h2>
         <p class="lead small">Usá el mismo mail con el que te sumaron al sorteo.</p>
@@ -130,10 +109,29 @@
         <label>Contraseña
           <input id="a-pass" type="password" autocomplete="current-password" minlength="6" />
         </label>
+        <label class="check"><input type="checkbox" id="a-remember" checked /> <span>Recordarme en este celular</span></label>
         <p id="auth-error" class="error" role="alert"></p>
         <button type="submit" class="btn btn-primary btn-big" id="auth-submit">Entrar</button>
         <button type="button" class="link-btn" id="btn-forgot">Me olvidé la contraseña</button>
       </form>
+    </div>
+  </section>
+
+  <!-- ===== DESBLOQUEAR CON HUELLA ===== -->
+  <section id="view-bloqueo" class="view hidden">
+    <div class="container narrow center pad-top">
+      <p class="brand">Santa Secreto</p>
+      <img src="assets/guante.webp" alt="" class="auth-img" />
+      <h2>Hola, <span id="lock-name"></span></h2>
+      <p class="lead small">Usá tu huella o el bloqueo de pantalla para entrar.</p>
+      <div class="stack">
+        <button class="btn btn-primary btn-big" id="btn-unlock">
+          <svg class="fp" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 11v3a8 8 0 0 1-1.2 4.2M8.6 6.1A6 6 0 0 1 18 11v1.5M6 11a6 6 0 0 1 .7-2.8M6 15a19 19 0 0 0 .4-4M9 11a3 3 0 0 1 6 0v1a14 14 0 0 1-1 5.4M15.6 20.5c.6-1.2 1-2.4 1.2-3.7"/></svg>
+          Entrar con huella
+        </button>
+        <button class="link-btn" id="btn-lock-other">Entrar con otra cuenta</button>
+      </div>
+      <p id="lock-error" class="error" role="alert"></p>
     </div>
   </section>
 
