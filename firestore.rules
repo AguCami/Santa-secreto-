@@ -69,7 +69,8 @@ service cloud.firestore {
 
     // Chat anónimo entre cada Santa y la persona a la que le regala.
     // chats/{para}: «para» es el mail de quien recibe el regalo. Los mensajes no guardan
-    // quién escribe. Santa solo puede mandar una frase de la lista (por número), nunca texto.
+    // quién escribe. El Santa escribe libre y la app le suma un «¡Jo, jo, jo!» (adorno, por número).
+    // Cada uno puede borrar lo que mandó: el rol (santa o regalado) dice quién lo escribió.
     match /sorteos/{id}/chats/{para}/mensajes/{m} {
       function isSanta() {
         return isMember(id) &&
@@ -80,17 +81,21 @@ service cloud.firestore {
       allow read: if isRegalado() || isSanta() || isOwner(id);
       allow create: if request.resource.data.en == request.time && (
         (isSanta()
-          && request.resource.data.keys().hasOnly(['de', 'frase', 'en'])
+          && request.resource.data.keys().hasOnly(['de', 'texto', 'adorno', 'en'])
           && request.resource.data.de == 'santa'
-          && request.resource.data.frase is int
-          && request.resource.data.frase >= 0 && request.resource.data.frase < 100) ||
+          && request.resource.data.texto is string
+          && request.resource.data.texto.size() > 0 && request.resource.data.texto.size() <= 500
+          && request.resource.data.adorno is int
+          && request.resource.data.adorno >= 0 && request.resource.data.adorno < 100) ||
         (isRegalado()
           && request.resource.data.keys().hasOnly(['de', 'texto', 'en'])
           && request.resource.data.de == 'regalado'
           && request.resource.data.texto is string
           && request.resource.data.texto.size() > 0 && request.resource.data.texto.size() <= 500)
       );
-      allow delete: if isOwner(id);
+      allow delete: if isOwner(id)
+        || (isSanta() && resource.data.de == 'santa')
+        || (isRegalado() && resource.data.de == 'regalado');
     }
   }
 }

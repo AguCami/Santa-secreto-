@@ -174,15 +174,19 @@ export async function createFirebaseBackend(config) {
       return F.onSnapshot(q,
         (snap) => cb(snap.docs.map((d) => {
           const m = d.data({ serverTimestamps: "estimate" });
-          return { id: d.id, de: m.de, texto: m.texto, frase: m.frase, en: m.en ? m.en.toMillis() : Date.now() };
+          return { id: d.id, de: m.de, texto: m.texto, frase: m.frase, adorno: m.adorno, en: m.en ? m.en.toMillis() : Date.now() };
         })),
         onError);
     },
     async sendChat(id, para, msg) {
       const data = msg.de === "santa"
-        ? { de: "santa", frase: msg.frase, en: F.serverTimestamp() }
+        ? { de: "santa", texto: msg.texto, adorno: msg.adorno, en: F.serverTimestamp() }
         : { de: "regalado", texto: msg.texto, en: F.serverTimestamp() };
       await F.addDoc(collection(db, "sorteos", id, "chats", para, "mensajes"), data);
+    },
+    // Cada uno borra solo lo que mandó (las reglas lo verifican por el rol: santa o regalado).
+    async deleteChat(id, para, msgId) {
+      await F.deleteDoc(doc(db, "sorteos", id, "chats", para, "mensajes", msgId));
     },
 
     async deleteDraw(id) {

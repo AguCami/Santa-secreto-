@@ -455,7 +455,9 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--g
 }
 .bubble.in { align-self: flex-start; background: #fffdf7; border-top-left-radius: 4px; }
 .bubble.out { align-self: flex-end; background: #dcefd5; border-top-right-radius: 4px; }
-.bubble.santa .bubble-txt { font-style: italic; }
+.bubble .jo { font-style: italic; font-weight: 800; color: var(--red); }
+.bubble.out[role="button"] { cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform 140ms var(--ease-out), filter 140ms ease; }
+.bubble.out[role="button"]:active { transform: scale(.98); filter: brightness(.96); }
 .bubble time { display: block; text-align: right; font-size: .72rem; color: var(--muted); margin-top: .1rem; }
 @keyframes bubble-in { from { opacity: 0; transform: translateY(6px) scale(.98); } }
 .chat-sys { align-self: center; margin: auto 0; text-align: center; font-size: .9rem; color: var(--muted); background: rgba(255,250,238,.85); border-radius: 10px; padding: .45rem .8rem; max-width: 90%; }

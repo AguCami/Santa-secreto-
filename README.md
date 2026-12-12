@@ -9,8 +9,8 @@ Web app para organizar el **amigo invisible / Santa Secreto** con familia y amig
   la app le muestra **solo a quién le tiene que regalar**, con la lista de deseos de esa persona.
 - Cada uno puede escribir su propia lista de deseos para su Santa secreto.
 - **Chat anónimo estilo WhatsApp** debajo del resultado: cada uno charla con la persona a la que le regala
-  y con su propio Santa, sin saber quién es quién. Escriba lo que escriba, el Santa siempre habla con
-  frases típicas de Papá Noel (solo se guarda el número de la frase, así que nunca viaja el texto real).
+  y con su propio Santa, sin saber quién es quién. Lo que escribe el Santa se respeta tal cual y la app le
+  suma un «¡Jo, jo, jo!» al principio o al final. Cada uno puede borrar sus mensajes tocándolos.
 - Quien organiza ve quién ya entró a mirar su resultado, sin ver los resultados (salvo que los pida).
 - Después del intro se entra directo a **iniciar sesión o crear cuenta**. Con **«Recordarme en este celular»**
   la sesión queda guardada, y se puede activar **entrar con huella** (o cara / PIN del celular, vía WebAuthn):

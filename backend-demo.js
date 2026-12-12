@@ -172,13 +172,26 @@ export function createDemoBackend() {
       await wait(60);
       const db = read(); const d = draw(db, id);
       const mine = d.asignaciones[me().email];
-      const asSanta = msg.de === "santa" && mine && mine.para === para && Number.isInteger(msg.frase);
-      const asRegalado = msg.de === "regalado" && me().email === para && typeof msg.texto === "string" && msg.texto.length <= 500;
+      const okText = typeof msg.texto === "string" && msg.texto.length > 0 && msg.texto.length <= 500;
+      const asSanta = msg.de === "santa" && mine && mine.para === para && okText && Number.isInteger(msg.adorno);
+      const asRegalado = msg.de === "regalado" && me().email === para && okText;
       if (!asSanta && !asRegalado) fail("permission-denied");
       d.chats = d.chats || {};
       (d.chats[para] = d.chats[para] || []).push(asSanta
-        ? { id: uid(), de: "santa", frase: msg.frase, en: Date.now() }
+        ? { id: uid(), de: "santa", texto: msg.texto, adorno: msg.adorno, en: Date.now() }
         : { id: uid(), de: "regalado", texto: msg.texto, en: Date.now() });
+      write(db);
+    },
+    async deleteChat(id, para, msgId) {
+      await wait(60);
+      const db = read(); const d = draw(db, id);
+      const list = (d.chats && d.chats[para]) || [];
+      const m = list.find((x) => x.id === msgId);
+      if (!m) return;
+      const mine = d.asignaciones[me().email];
+      const ok = (m.de === "santa" && mine && mine.para === para) || (m.de === "regalado" && me().email === para) || isOwner(d);
+      if (!ok) fail("permission-denied");
+      d.chats[para] = list.filter((x) => x.id !== msgId);
       write(db);
     },
 
