@@ -60,6 +60,7 @@ document.addEventListener("click", (e) => {
 });
 
 function show(view) {
+  if (view !== "ver") stopChat();
   document.querySelectorAll(".view").forEach((v) => v.classList.add("hidden"));
   const id = view === "inicio" ? "home" : view;
   $("#view-" + id).classList.remove("hidden");
@@ -664,6 +665,140 @@ $("#btn-delete").addEventListener("click", async () => {
 /* ================= Mi resultado ================= */
 let mineId = null;
 
+/* ================= Chat anónimo =================
+   Cada Santa charla con la persona a la que le regala, sin que se sepa quién es.
+   Lo que escriba el Santa no importa: siempre sale una frase típica de Papá Noel.
+   Se guarda solo el número de la frase, así que nunca viaja el texto real.
+   IMPORTANTE: no reordenar ni borrar frases (los mensajes guardan su posición); solo agregar al final. */
+const SANTA_FRASES = [
+  /* 0-5 saludos */
+  "¡Jo, jo, jo! ¡Feliz Navidad!",
+  "¡Jo, jo, jo! ¿Te portaste bien este año?",
+  "¡Hola, hola! Te escribo desde el Polo Norte.",
+  "¡Jo, jo, jo! Qué lindo leerte.",
+  "¡Saludos desde mi taller lleno de duendes!",
+  "¡Jo, jo, jo! Acá Papá Noel, reportándose.",
+  /* 6-11 preguntas */
+  "Eso es un secreto entre los duendes y yo.",
+  "Mis renos no me dejan contarte nada… ¡jo, jo, jo!",
+  "Lo vas a descubrir la noche del 24.",
+  "Un buen Santa nunca revela sus secretos.",
+  "Mmm… dejame consultarlo con Rodolfo.",
+  "¿Quién soy? Solo un señor de barba blanca… ¡jo, jo, jo!",
+  /* 12-14 gracias */
+  "¡Gracias a vos! Los duendes ya están trabajando.",
+  "¡Jo, jo, jo! El placer es todo mío.",
+  "Tu mensaje derritió la nieve de mi trineo.",
+  /* 15-19 regalos y deseos */
+  "¡Anotado en mi lista! La reviso dos veces.",
+  "Los duendes están envolviendo algo especial…",
+  "Mi bolsa de regalos ya está casi llena.",
+  "Un pajarito me contó lo que te gusta…",
+  "¡Qué buena idea! Se la paso a los duendes.",
+  /* 20+ generales */
+  "Estoy revisando mi lista… dos veces.",
+  "Rodolfo te manda saludos.",
+  "Ya estoy preparando el trineo.",
+  "¿Vas a dejarme galletitas y leche?",
+  "Portate bien, que te estoy mirando…",
+  "La magia de la Navidad está en el aire.",
+  "Shhh… no le cuentes a nadie que hablamos.",
+  "Vengo desde el Polo Norte a toda velocidad.",
+  "Mamá Noel te manda un abrazo.",
+  "Estoy entrenando a los renos para el gran viaje.",
+  "¡Jo, jo, jo! ¡Qué año tan especial!",
+  "Hay mucha nieve por acá, pero el trineo está listo.",
+  "Los duendes cantan villancicos mientras trabajan.",
+  "Recordá: lo mejor de la Navidad es compartir.",
+  "¡Jo, jo, jo! Nos vemos muy pronto.",
+];
+const FRASE_GRUPOS = [
+  [/\b(hola|buenas|holi|hey|que tal|qué tal|saludos)\b/, [0, 1, 2, 3, 4, 5]],
+  [/\b(regalo|quiero|deseo|pido|me gusta|gustaria|gustaría|talle|lista)\b/, [15, 16, 17, 18, 19]],
+  [/\?|\b(quien|quién|sos|eres|decime|dime)\b/, [6, 7, 8, 9, 10, 11]],
+  [/\b(gracias|grax|genial|lindo|divino|crack)\b/, [12, 13, 14]],
+];
+let ultimaFrase = -1;
+function fraseSanta(texto) {
+  const t = texto.toLowerCase();
+  const grupo = FRASE_GRUPOS.find(([re]) => re.test(t));
+  const opciones = (grupo ? grupo[1] : SANTA_FRASES.map((_, i) => i)).filter((i) => i !== ultimaFrase);
+  ultimaFrase = opciones[Math.floor(Math.random() * opciones.length)];
+  return ultimaFrase;
+}
+
+let chat = null; // { id, para, paraNombre, mode, unsubs, msgs: {santa, mine} }
+const chatSeenKey = (id) => `santa-chat-visto:${id}:${user.email}`;
+function stopChat() {
+  if (!chat) return;
+  chat.unsubs.forEach((u) => { try { u(); } catch {} });
+  chat = null;
+}
+function openChat(id, mine) {
+  stopChat();
+  chat = { id, para: mine.para, paraNombre: mine.paraNombre, mode: "santa", unsubs: [], msgs: { santa: [], mine: [] } };
+  $("#ct-santa-name").textContent = mine.paraNombre.split(" ")[0];
+  $("#chat").classList.remove("hidden");
+  const onErr = (e) => { console.warn("chat:", e); $("#chat-body").replaceChildren(el("p", { className: "chat-sys", textContent: "No se pudo cargar el chat. Probá de nuevo más tarde." })); };
+  const c = chat;
+  // Escucho los dos chats a la vez: el que hablo como Santa y el de mi propio Santa.
+  c.unsubs.push(api.subscribeChat(id, mine.para, (m) => { if (chat === c) { c.msgs.santa = m; paintChat(); } }, onErr));
+  c.unsubs.push(api.subscribeChat(id, user.email, (m) => { if (chat === c) { c.msgs.mine = m; paintChat(); } }, onErr));
+  setChatMode("santa");
+}
+function setChatMode(mode) {
+  chat.mode = mode;
+  const santa = mode === "santa";
+  $("#ct-santa").classList.toggle("active", santa); $("#ct-santa").setAttribute("aria-selected", santa);
+  $("#ct-mine").classList.toggle("active", !santa); $("#ct-mine").setAttribute("aria-selected", !santa);
+  $("#chat-av").src = santa ? "assets/regalo.webp" : "assets/duende.webp";
+  $("#chat-title").textContent = santa ? chat.paraNombre : "Tu Santa secreto";
+  $("#chat-sub").textContent = santa ? "No sabe que sos vos" : "Anónimo · solo habla en idioma Papá Noel";
+  $("#chat-input").placeholder = santa ? "Escribí lo que quieras…" : "Escribile a tu Santa";
+  $("#chat-hint").textContent = santa
+    ? "Sos el Santa secreto: escribas lo que escribas, sale como una frase de Papá Noel."
+    : "Tu Santa sabe quién sos, pero vos no sabés quién es. Te contesta en idioma Papá Noel.";
+  paintChat();
+}
+const hhmm = (ms) => new Date(ms).toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" });
+function paintChat() {
+  if (!chat) return;
+  const santa = chat.mode === "santa";
+  const list = santa ? chat.msgs.santa : chat.msgs.mine;
+  const body = $("#chat-body");
+  const nodes = list.map((m) => {
+    const mineMsg = santa ? m.de === "santa" : m.de === "regalado";
+    const text = m.de === "santa" ? (SANTA_FRASES[m.frase] || "¡Jo, jo, jo!") : m.texto;
+    return el("div", { className: "bubble " + (mineMsg ? "out" : "in") + (m.de === "santa" ? " santa" : "") },
+      el("span", { className: "bubble-txt", textContent: text }),
+      el("time", { textContent: hhmm(m.en) }));
+  });
+  if (!nodes.length) nodes.push(el("p", { className: "chat-sys", textContent: santa
+    ? `Saludá a ${chat.paraNombre.split(" ")[0]}. Nadie sabe quién es quién.`
+    : "Todavía no hay mensajes de tu Santa. ¡Escribile algo!" }));
+  body.replaceChildren(...nodes);
+  body.scrollTop = body.scrollHeight;
+  // Punto de «nuevo» en la pestaña de mi Santa.
+  const fromSanta = chat.msgs.mine.filter((m) => m.de === "santa").length;
+  const key = chatSeenKey(chat.id);
+  if (!santa) localStorage.setItem(key, String(fromSanta));
+  $("#ct-dot").classList.toggle("hidden", santa ? fromSanta <= Number(localStorage.getItem(key) || 0) : true);
+}
+$("#ct-santa").addEventListener("click", () => chat && setChatMode("santa"));
+$("#ct-mine").addEventListener("click", () => chat && setChatMode("mine"));
+$("#chat-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const input = $("#chat-input");
+  const texto = input.value.trim();
+  if (!chat || !texto) return;
+  const santa = chat.mode === "santa";
+  const msg = santa ? { de: "santa", frase: fraseSanta(texto) } : { de: "regalado", texto };
+  input.value = "";
+  vibrate(8);
+  try { await api.sendChat(chat.id, santa ? chat.para : user.email, msg); }
+  catch (ex) { console.warn(ex); input.value = texto; toast("No se pudo enviar. Probá de nuevo."); }
+});
+
 async function renderMine(id) {
   loading();
   const d = await api.getDraw(id).catch((e) => { if (e.code === "permission-denied") return null; throw e; });
@@ -691,6 +826,7 @@ async function renderMine(id) {
   $("#v-msg").textContent = d.mensaje || "";
   $("#my-wish").value = me.deseos || "";
 
+  $("#chat").classList.add("hidden");
   const gift = $("#gift");
   gift.classList.remove("open", "hidden");
   $("#v-instr").classList.remove("hidden");
@@ -705,6 +841,7 @@ async function renderMine(id) {
       gift.classList.add("hidden");
       $("#v-result").classList.remove("hidden");
       $("#my-wish-form").classList.remove("hidden");
+      openChat(id, mine);
       confetti();
     }, 320);
     api.markSeen(id).catch(() => {});

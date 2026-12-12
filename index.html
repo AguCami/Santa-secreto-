@@ -314,6 +314,26 @@
         <p class="secret"><img src="assets/duende.webp" alt="" class="ico ico-xl" /> ¡No se lo cuentes a nadie!</p>
       </div>
 
+      <!-- Chat anónimo estilo WhatsApp: nadie sabe quién es quién -->
+      <section id="chat" class="card chat hidden" aria-label="Chat anónimo">
+        <div class="chat-tabs" role="tablist">
+          <button type="button" role="tab" class="chat-tab active" id="ct-santa" aria-selected="true">Con <span id="ct-santa-name"></span></button>
+          <button type="button" role="tab" class="chat-tab" id="ct-mine" aria-selected="false">Con mi Santa <span class="chat-dot hidden" id="ct-dot" aria-label="mensajes nuevos"></span></button>
+        </div>
+        <header class="chat-head">
+          <img class="chat-av" id="chat-av" src="assets/regalo.webp" alt="" />
+          <span class="chat-who"><strong id="chat-title"></strong><small id="chat-sub"></small></span>
+        </header>
+        <div class="chat-body" id="chat-body" role="log" aria-live="polite"></div>
+        <form class="chat-form" id="chat-form" autocomplete="off">
+          <input id="chat-input" type="text" maxlength="500" enterkeyhint="send" placeholder="Escribí un mensaje" aria-label="Mensaje" />
+          <button type="submit" class="chat-send" aria-label="Enviar">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l16-8-6 16-2.5-6.5z"/></svg>
+          </button>
+        </form>
+        <p class="chat-hint" id="chat-hint"></p>
+      </section>
+
       <form id="my-wish-form" class="card form my-wish hidden">
         <h3>Tu lista de deseos</h3>
         <p class="hint">Tu Santa secreto la va a ver. Ideas, talles, gustos…</p>

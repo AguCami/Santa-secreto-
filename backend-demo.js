@@ -147,6 +147,38 @@ export function createDemoBackend() {
       d.asignaciones = assignmentsFrom(people, pairs);
       Object.values(d.participantes).forEach((p) => { p.vistoEn = null; });
       d.sorteadoEn = Date.now();
+      d.chats = {};
+      write(db);
+    },
+
+    // Chat anónimo (misma lógica que las reglas de Firestore).
+    subscribeChat(id, para, cb) {
+      let last = "";
+      const tick = () => {
+        try {
+          const d = read().sorteos[id];
+          const mine = d && d.asignaciones[me().email];
+          if (!d || !(me().email === para || (mine && mine.para === para))) return;
+          const msgs = (d.chats && d.chats[para]) || [];
+          const sig = JSON.stringify(msgs);
+          if (sig !== last) { last = sig; cb(msgs); }
+        } catch {}
+      };
+      tick();
+      const t = setInterval(tick, 700);
+      return () => clearInterval(t);
+    },
+    async sendChat(id, para, msg) {
+      await wait(60);
+      const db = read(); const d = draw(db, id);
+      const mine = d.asignaciones[me().email];
+      const asSanta = msg.de === "santa" && mine && mine.para === para && Number.isInteger(msg.frase);
+      const asRegalado = msg.de === "regalado" && me().email === para && typeof msg.texto === "string" && msg.texto.length <= 500;
+      if (!asSanta && !asRegalado) fail("permission-denied");
+      d.chats = d.chats || {};
+      (d.chats[para] = d.chats[para] || []).push(asSanta
+        ? { id: uid(), de: "santa", frase: msg.frase, en: Date.now() }
+        : { id: uid(), de: "regalado", texto: msg.texto, en: Date.now() });
       write(db);
     },
 

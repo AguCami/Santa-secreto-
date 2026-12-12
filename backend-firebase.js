@@ -42,6 +42,17 @@ export async function createFirebaseBackend(config) {
     return Object.entries(pairs).map(([de, para]) => ({ de, deNombre: name(de), para, paraNombre: name(para) }));
   };
 
+  // Borra todos los mensajes de los chats del sorteo (al re-sortear o borrar).
+  async function clearChats(ref, emails) {
+    const snaps = await Promise.all(emails.map((e) => F.getDocs(collection(ref, "chats", e, "mensajes"))));
+    const refs = snaps.flatMap((s) => s.docs.map((d) => d.ref));
+    for (let i = 0; i < refs.length; i += 450) {
+      const b = F.writeBatch(db);
+      refs.slice(i, i + 450).forEach((r) => b.delete(r));
+      await b.commit();
+    }
+  }
+
   return {
     mode: "firebase",
     supportsGoogle: true,
@@ -152,6 +163,26 @@ export async function createFirebaseBackend(config) {
       people.forEach((p) => b.update(doc(ref, "participantes", p.email), { vistoEn: null }));
       b.update(ref, { sorteadoEn: F.serverTimestamp() });
       await b.commit();
+      await clearChats(ref, people.map((p) => p.email));
+    },
+
+    /* Chat anónimo: uno por persona que recibe el regalo, en chats/{mailDelQueRecibe}.
+       Los mensajes no guardan quién los escribió: solo «santa» (una frase de la lista,
+       por número) o «regalado» (texto libre). Las reglas lo hacen cumplir. */
+    subscribeChat(id, para, cb, onError) {
+      const q = F.query(collection(db, "sorteos", id, "chats", para, "mensajes"), F.orderBy("en"));
+      return F.onSnapshot(q,
+        (snap) => cb(snap.docs.map((d) => {
+          const m = d.data({ serverTimestamps: "estimate" });
+          return { id: d.id, de: m.de, texto: m.texto, frase: m.frase, en: m.en ? m.en.toMillis() : Date.now() };
+        })),
+        onError);
+    },
+    async sendChat(id, para, msg) {
+      const data = msg.de === "santa"
+        ? { de: "santa", frase: msg.frase, en: F.serverTimestamp() }
+        : { de: "regalado", texto: msg.texto, en: F.serverTimestamp() };
+      await F.addDoc(collection(db, "sorteos", id, "chats", para, "mensajes"), data);
     },
 
     async deleteDraw(id) {
@@ -160,6 +191,7 @@ export async function createFirebaseBackend(config) {
         F.getDocs(collection(ref, "participantes")),
         F.getDocs(collection(ref, "asignaciones")),
       ]);
+      await clearChats(ref, parts.docs.map((d) => d.id));
       const b = F.writeBatch(db);
       parts.docs.forEach((d) => b.delete(d.ref));
       asigs.docs.forEach((d) => b.delete(d.ref));

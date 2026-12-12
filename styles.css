@@ -425,3 +425,47 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--g
 #view-bloqueo .brand { margin-bottom: .75rem; }
 #view-bloqueo .error { margin-top: 1rem; }
 .brand { font-family: "Fraunces", serif; font-weight: 800; color: var(--red); font-size: clamp(2rem, 9vw, 2.6rem); margin: 0 0 .5rem; }
+
+/* ---------- Chat anónimo (estilo WhatsApp sobre papel) ---------- */
+.chat { margin-top: 1rem; padding: 0; overflow: hidden; text-align: left; }
+.chat-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: .25rem; padding: .35rem; background: rgba(140,100,45,.12); }
+.chat-tab {
+  position: relative; font: inherit; font-weight: 800; font-size: .92rem; min-height: 44px; border: 0; border-radius: 999px;
+  background: transparent; color: var(--muted); cursor: pointer; touch-action: manipulation;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 .6rem;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+.chat-tab.active { background: #fffaf0; color: var(--ink); box-shadow: 0 2px 6px rgba(70,40,10,.12); }
+.chat-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--red); margin-left: .25rem; vertical-align: .1em; }
+.chat-dot.hidden { display: none; }
+.chat-head { display: flex; align-items: center; gap: .7rem; padding: .6rem .9rem; background: var(--pine); color: #fff8e8; }
+.chat-av { width: 40px; height: 40px; border-radius: 50%; object-fit: contain; background: #fffaf0; padding: 3px; flex: none; }
+.chat-who { display: grid; min-width: 0; line-height: 1.2; }
+.chat-who strong { font-size: 1.02rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat-who small { font-size: .8rem; opacity: .85; }
+.chat-body {
+  display: flex; flex-direction: column; gap: .35rem; padding: .9rem .7rem;
+  height: 300px; overflow-y: auto; overscroll-behavior: contain; scroll-behavior: smooth;
+  background: #efe3c8 radial-gradient(rgba(140,100,45,.10) 1px, transparent 1.4px) 0 0 / 14px 14px;
+}
+.bubble {
+  position: relative; max-width: 82%; padding: .45rem .6rem .3rem; border-radius: 12px;
+  box-shadow: 0 1px 1px rgba(70,40,10,.18); font-size: .97rem; line-height: 1.35; overflow-wrap: anywhere;
+  animation: bubble-in 200ms var(--ease-out);
+}
+.bubble.in { align-self: flex-start; background: #fffdf7; border-top-left-radius: 4px; }
+.bubble.out { align-self: flex-end; background: #dcefd5; border-top-right-radius: 4px; }
+.bubble.santa .bubble-txt { font-style: italic; }
+.bubble time { display: block; text-align: right; font-size: .72rem; color: var(--muted); margin-top: .1rem; }
+@keyframes bubble-in { from { opacity: 0; transform: translateY(6px) scale(.98); } }
+.chat-sys { align-self: center; margin: auto 0; text-align: center; font-size: .9rem; color: var(--muted); background: rgba(255,250,238,.85); border-radius: 10px; padding: .45rem .8rem; max-width: 90%; }
+.chat-form { display: flex; gap: .5rem; align-items: center; padding: .55rem .6rem; background: #f3e8cf; border-top: 1px solid var(--line); }
+.chat-form input { margin: 0; min-height: 46px; border-radius: 999px; padding: .55rem 1rem; }
+.chat-send {
+  flex: none; width: 46px; height: 46px; border-radius: 50%; border: 0; cursor: pointer; display: grid; place-items: center;
+  background: var(--pine); color: #fff; touch-action: manipulation; transition: transform 140ms var(--ease-out);
+}
+.chat-send:active { transform: scale(.92); }
+.chat-send svg { width: 20px; height: 20px; fill: currentColor; margin-left: 2px; }
+.chat-hint { margin: 0; padding: .5rem .9rem .75rem; font-size: .82rem; color: var(--muted); background: #f3e8cf; }
+@media (prefers-reduced-motion: reduce) { .bubble { animation: none; } .chat-body { scroll-behavior: auto; } }

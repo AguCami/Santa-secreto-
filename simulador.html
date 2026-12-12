@@ -119,13 +119,25 @@ h2{font:700 17px/1.2 "Fraunces",Georgia,serif;margin:18px 0 8px}
     const participantes = {};
     people.forEach(([nombre, email, deseos]) => { participantes[email] = { email, nombre, deseos, vistoEn: null }; });
     participantes["marta@ejemplo.com"].vistoEn = Date.now();
+    // Chats de ejemplo: el Santa de «Vos» ya escribió, y la persona a la que «Vos» le regala también.
+    const ahora = Date.now(), min = 60000;
+    const chats = {
+      "vos@ejemplo.com": [
+        { id: "c1", de: "santa", frase: 1, en: ahora - 50 * min },
+        { id: "c2", de: "regalado", texto: "¡Sí! Me porté re bien. ¿Quién sos?", en: ahora - 45 * min },
+        { id: "c3", de: "santa", frase: 7, en: ahora - 44 * min },
+      ],
+      [asignaciones["vos@ejemplo.com"].para]: [
+        { id: "c4", de: "regalado", texto: "Hola Santa, ¿estás ahí?", en: ahora - 20 * min },
+      ],
+    };
     const t = new Date();
     const y = t.getMonth() === 11 && t.getDate() > 24 ? t.getFullYear() + 1 : t.getFullYear();
     const sorteos = { ejemplo: {
       evento: "Navidad en familia", presupuesto: "$20.000", fecha: y + "-12-24", mensaje: "Nos vemos en lo de la abuela a las 21 h",
       exclusiones: [{ a: "javier@ejemplo.com", b: "lucia@ejemplo.com" }],
       ownerUid: "u0", ownerEmail: "vos@ejemplo.com", ownerNombre: "Vos", emails, creado: Date.now(), sorteadoEn: Date.now(),
-      participantes, asignaciones,
+      participantes, asignaciones, chats,
     } };
     ls().setItem(DB, JSON.stringify({ users, sorteos }));
     ls().setItem(SES, "vos@ejemplo.com");
